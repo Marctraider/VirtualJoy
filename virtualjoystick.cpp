@@ -34,8 +34,7 @@ VirtualJoystick::VirtualJoystick(QObject *parent)
 {
     uinput_fd = ::open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
     if (uinput_fd < 0) {
-        qWarning() << "VirtualJoy: cannot open /dev/uinput:" << strerror(errno)
-                   << "(load uinput and grant this user access to the device)";
+        qWarning() << "VirtualJoy: cannot open /dev/uinput:" << strerror(errno);
         return;
     }
 
@@ -74,7 +73,6 @@ VirtualJoystick::~VirtualJoystick()
         ::close(uinput_fd);
     }
 }
-
 bool VirtualJoystick::available() const { return deviceCreated; }
 
 bool VirtualJoystick::emitEvent(quint16 type, quint16 code, qint32 value)
@@ -89,7 +87,6 @@ bool VirtualJoystick::emitEvent(quint16 type, quint16 code, qint32 value)
     }
     return true;
 }
-
 void VirtualJoystick::synchronize() { emitEvent(EV_SYN, SYN_REPORT, 0); }
 
 void VirtualJoystick::moveAxisXY(int x, int y)
