@@ -28,7 +28,7 @@ grep -A8 -B2 -i VirtualJoy /proc/bus/input/devices
 Verify it in Steam Input and the target game's controller settings.
 
 ### Current limitations
-- No Gamescope Xwayland external-overlay backend or Game Mode launcher is implemented yet.
+- An experimental X11 helper is provided in `scripts/gamescope-overlay-attach.py`; it still requires manual launch inside the actual Gamescope session and has not been hardware-tested.
 - The Qt/QML UI uses a transparent top-level window and still needs testing on the target Gamescope/Xwayland build.
 - Touch/focus behavior needs testing while preserving the game's own controls.
 - If mangoapp already uses the external-overlay slot, another overlay may not be displayed.
