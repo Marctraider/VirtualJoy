@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Tag the VirtualJoy X11 window for Gamescope and toggle interactive focus.
+"""Tag the VirtualJoy X11 window for Gamescope external overlay display.
 
-Run inside the game's Gamescope session, with the same DISPLAY as the game.
-The overlay UI should use an XCB Qt platform plugin. While the X input shape
-is a tiny click-through region, the game keeps input focus; when it expands
-(e.g. while controls are touched), Gamescope is asked to route input to VirtualJoy.
+Run inside the game's Gamescope session with the same DISPLAY as the game.
+By default the helper only enables the display plane and leaves input focus
+with the game. Set VIRTUALJOY_TAKE_FOCUS=1 to request Gamescope overlay input
+focus for this window; use that only when VirtualJoy is explicitly interactive.
 """
 import os
 import sys
 import time
-
-from Xlib import X, Xatom, display
+from Xlib import X, display
 from Xlib.error import BadWindow
-from Xlib.ext import shape
 
 TITLE = os.environ.get("VIRTUALJOY_WINDOW_TITLE", "VirtualJoy")
-POLL = 0.04
+POLL = 0.25
 
 def find_window(root, name_atom):
     for win in root.query_tree().children:
@@ -32,17 +30,15 @@ def find_window(root, name_atom):
 
 def main():
     dpy = display.Display(os.environ.get("DISPLAY"))
-    if not dpy.has_extension("SHAPE"):
-        raise SystemExit("Gamescope Xwayland does not expose the X Shape extension")
     root = dpy.screen().root
     name_atom = dpy.intern_atom("_NET_WM_NAME")
     ext_overlay = dpy.intern_atom("GAMESCOPE_EXTERNAL_OVERLAY")
     steam_overlay = dpy.intern_atom("STEAM_OVERLAY")
     input_focus = dpy.intern_atom("STEAM_INPUT_FOCUS")
     cardinal = dpy.intern_atom("CARDINAL")
-
+    take_focus = os.environ.get("VIRTUALJOY_TAKE_FOCUS", "0") == "1"
     win = None
-    interactive = None
+
     print(f"Waiting for '{TITLE}' on {dpy.get_display_name()}", flush=True)
     while True:
         try:
@@ -51,23 +47,14 @@ def main():
                 if win is None:
                     time.sleep(0.5)
                     continue
-                win.change_property(ext_overlay, cardinal, 32, [1], X.PropModeReplace)
-                interactive = None
-
-            rects = win.shape_get_rectangles(shape.SK.Input).rectangles
-            # Qt/XCB normally gives a full-window input region. Only enable
-            # Gamescope keyboard focus in explicit touch/edit UI interaction,
-            # opt-in via VIRTUALJOY_INTERACTIVE=1, to avoid stealing the game.
-            now = os.environ.get("VIRTUALJOY_INTERACTIVE", "0") == "1"
-            if now != interactive:
-                interactive = now
-                if now:
-                    win.change_property(steam_overlay, cardinal, 32, [1], X.PropModeReplace)
-                    win.change_property(input_focus, cardinal, 32, [1], X.PropModeReplace)
-                else:
-                    win.delete_property(input_focus)
-                    win.delete_property(steam_overlay)
-                dpy.flush()
+                win.change_property(ext_overlay, cardinal, 32, [1])
+                if take_focus:
+                    win.change_property(steam_overlay, cardinal, 32, [1])
+                    win.change_property(input_focus, cardinal, 32, [1])
+                dpy.sync()
+                print(f"Marked VirtualJoy X11 window 0x{win.id:x} as Gamescope overlay", flush=True)
+                if not take_focus:
+                    print("Input focus left with game (default). Set VIRTUALJOY_TAKE_FOCUS=1 only for deliberate overlay interaction.", flush=True)
             dpy.sync()
         except BadWindow:
             win = None
