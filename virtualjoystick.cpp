@@ -1,106 +1,111 @@
-// virtualjoystick.cpp
+// Robust Linux uinput virtual gamepad backend.
 #include "virtualjoystick.h"
-#include <fcntl.h>
-#include <unistd.h>
-#include <cstring>
-#include <iostream>
+
 #include <QDebug>
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
+#include <linux/input-event-codes.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
 
-
-VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent) {
-   uinput_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
-    if(uinput_fd < 0) {
-        perror("open");
-    }
-
-    ioctl(uinput_fd, UI_SET_EVBIT, EV_ABS);
-    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_X);
-    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_Y);
-    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RX);
-    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RY);
-    ioctl(uinput_fd, UI_SET_EVBIT, EV_KEY);
-    ioctl(uinput_fd, UI_SET_EVBIT, EV_SYN);
-
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_A);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_B);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_X);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_Y);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_START);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_SELECT);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_UP);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_DOWN);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_LEFT);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_RIGHT);
-
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TL);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TR);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TL2);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TR2);
-
-    struct uinput_user_dev uidev;
-    memset(&uidev, 0, sizeof(uidev));
-    snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "Virtual Gamepad");
-    uidev.id.bustype = BUS_USB;
-    uidev.id.vendor  = 0x1234;
-    uidev.id.product = 0x5678;
-    uidev.id.version = 1;
-
-    // Define axis range
-    uidev.absmin[ABS_X] = -32767;
-    uidev.absmax[ABS_X] = 32767;
-    uidev.absflat[ABS_X] = 15;
-    uidev.absmin[ABS_Y] = -32767;
-    uidev.absmax[ABS_Y] = 32767;
-    uidev.absflat[ABS_X] = 15;
-
-    uidev.absmin[ABS_RX] = -32767;
-    uidev.absmax[ABS_RX] = 32767;
-    uidev.absflat[ABS_RX] = 15;
-    uidev.absmin[ABS_RY] = -32767;
-    uidev.absmax[ABS_RY] = 32767;
-    uidev.absflat[ABS_RX] = 15;
-
-    write(uinput_fd, &uidev, sizeof(uidev));
-    ioctl(uinput_fd, UI_DEV_CREATE);
-    sleep(1);
-
+namespace {
+bool setBit(int fd, unsigned long request, int bit, const char *description)
+{
+    if (::ioctl(fd, request, bit) == 0) return true;
+    qWarning() << "VirtualJoy: unable to configure" << description << ":" << strerror(errno);
+    return false;
+}
+bool configureAxis(int fd, int code)
+{
+    uinput_abs_setup axis{};
+    axis.code = static_cast<quint16>(code);
+    axis.absinfo.minimum = -32767;
+    axis.absinfo.maximum = 32767;
+    axis.absinfo.flat = 15;
+    if (::ioctl(fd, UI_ABS_SETUP, &axis) == 0) return true;
+    qWarning() << "VirtualJoy: unable to configure axis" << code << ":" << strerror(errno);
+    return false;
+}
 }
 
+VirtualJoystick::VirtualJoystick(QObject *parent)
+    : QObject(parent), uinput_fd(-1), deviceCreated(false)
+{
+    uinput_fd = ::open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (uinput_fd < 0) {
+        qWarning() << "VirtualJoy: cannot open /dev/uinput:" << strerror(errno)
+                   << "(load uinput and grant this user access to the device)";
+        return;
+    }
 
-VirtualJoystick::~VirtualJoystick() {
+    bool ok = true;
+    ok &= setBit(uinput_fd, UI_SET_EVBIT, EV_KEY, "EV_KEY");
+    ok &= setBit(uinput_fd, UI_SET_EVBIT, EV_ABS, "EV_ABS");
+    const int buttons[] = { BTN_A, BTN_B, BTN_X, BTN_Y, BTN_START, BTN_SELECT,
+        BTN_DPAD_UP, BTN_DPAD_DOWN, BTN_DPAD_LEFT, BTN_DPAD_RIGHT,
+        BTN_TL, BTN_TR, BTN_TL2, BTN_TR2, BTN_THUMBL, BTN_THUMBR };
+    for (int code : buttons) ok &= setBit(uinput_fd, UI_SET_KEYBIT, code, "gamepad button");
+
+    if (!ok || !configureAxis(uinput_fd, ABS_X) || !configureAxis(uinput_fd, ABS_Y)
+        || !configureAxis(uinput_fd, ABS_RX) || !configureAxis(uinput_fd, ABS_RY)) {
+        ::close(uinput_fd); uinput_fd = -1; return;
+    }
+
+    uinput_setup setup{};
+    std::strncpy(setup.name, "VirtualJoy Virtual Gamepad", UINPUT_MAX_NAME_SIZE - 1);
+    setup.id.bustype = BUS_USB;
+    setup.id.vendor = 0x1209;
+    setup.id.product = 0x0001;
+    setup.id.version = 1;
+
+    if (::ioctl(uinput_fd, UI_DEV_SETUP, &setup) < 0 || ::ioctl(uinput_fd, UI_DEV_CREATE) < 0) {
+        qWarning() << "VirtualJoy: failed to create virtual gamepad:" << strerror(errno);
+        ::close(uinput_fd); uinput_fd = -1; return;
+    }
+    deviceCreated = true;
+    qInfo() << "VirtualJoy: virtual gamepad created.";
+}
+
+VirtualJoystick::~VirtualJoystick()
+{
     if (uinput_fd >= 0) {
-        ioctl(uinput_fd, UI_DEV_DESTROY);
-        close(uinput_fd);
+        if (deviceCreated) ::ioctl(uinput_fd, UI_DEV_DESTROY);
+        ::close(uinput_fd);
     }
 }
 
-void VirtualJoystick::emit_event(uint16_t type, uint16_t code, int32_t value) {
-    struct input_event ev{};
-    ev.type = type;
-    ev.code = code;
-    ev.value = value;
-    ev.time.tv_sec = 0;
-    ev.time.tv_usec = 0;
-    write(uinput_fd, &ev, sizeof(ev));
+bool VirtualJoystick::available() const { return deviceCreated; }
+
+bool VirtualJoystick::emitEvent(quint16 type, quint16 code, qint32 value)
+{
+    if (uinput_fd < 0 || !deviceCreated) return false;
+    input_event ev{};
+    ev.type = type; ev.code = code; ev.value = value;
+    const ssize_t written = ::write(uinput_fd, &ev, sizeof(ev));
+    if (written != sizeof(ev)) {
+        qWarning() << "VirtualJoy: input event write failed:" << strerror(errno);
+        return false;
+    }
+    return true;
 }
 
-void VirtualJoystick::moveAxisXY(int x, int y) {
-    emit_event(EV_ABS, ABS_X, x);
-    emit_event(EV_SYN, SYN_REPORT, 0);
-    emit_event(EV_ABS, ABS_Y, y);
-    emit_event(EV_SYN, SYN_REPORT, 0);
+void VirtualJoystick::synchronize() { emitEvent(EV_SYN, SYN_REPORT, 0); }
 
+void VirtualJoystick::moveAxisXY(int x, int y)
+{
+    emitEvent(EV_ABS, ABS_X, qBound(-32767, x, 32767));
+    emitEvent(EV_ABS, ABS_Y, qBound(-32767, y, 32767));
+    synchronize();
 }
-
-void VirtualJoystick::moveAxisRXY(int x, int y) {
-    emit_event(EV_ABS, ABS_RX, x);
-    emit_event(EV_SYN, SYN_REPORT, 0);
-    emit_event(EV_ABS, ABS_RY, y);
-    emit_event(EV_SYN, SYN_REPORT, 0);
-
+void VirtualJoystick::moveAxisRXY(int x, int y)
+{
+    emitEvent(EV_ABS, ABS_RX, qBound(-32767, x, 32767));
+    emitEvent(EV_ABS, ABS_RY, qBound(-32767, y, 32767));
+    synchronize();
 }
-
-void VirtualJoystick::button(int code, int value) {
-    emit_event(EV_KEY, code, value);
-    emit_event(EV_SYN, SYN_REPORT, 0);
+void VirtualJoystick::button(int code, int value)
+{
+    emitEvent(EV_KEY, static_cast<quint16>(code), value ? 1 : 0);
+    synchronize();
 }
