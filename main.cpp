@@ -5,57 +5,43 @@
 #include <QStandardPaths>
 #include <QFile>
 #include <QDir>
-#include <QFileInfo>
 #include <QDebug>
 
 #include "virtualjoystick.h"
 
-
-void ensureConfigFileExists() {
-    QString configFileName = "VirtualJoy.conf";
-
-    // Where we want to store the user configuration
-    QDir dir(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation));
-    QString configPath = dir.absolutePath();
-
-    qDebug() << "Config path:" << configPath;
-    QDir().mkpath(configPath); // Ensure the directory exists
-    QString fullConfigFilePath = configPath + "/VirtualJoy/" + configFileName;
-
-    // Path to default config file inside your application folder
-    QString defaultConfigPath = QCoreApplication::applicationDirPath() + "/" + configFileName;
-
-    if (!QFile::exists(fullConfigFilePath)) {
-        QFile::copy(defaultConfigPath, fullConfigFilePath);
-    }
+static void ensureConfigFileExists()
+{
+    const QString configFileName = "VirtualJoy.conf";
+    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
+                              + "/VirtualJoy";
+    QDir().mkpath(configDir);
+    const QString target = configDir + "/" + configFileName;
+    const QString source = QCoreApplication::applicationDirPath() + "/" + configFileName;
+    if (!QFile::exists(target) && QFile::exists(source) && !QFile::copy(source, target))
+        qWarning() << "VirtualJoy: could not copy default configuration to" << target;
 }
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName("VirtualJoy");
-
-    ensureConfigFileExists();
-
     QCoreApplication::setApplicationName("VirtualJoy");
+    ensureConfigFileExists();
 
     QQmlApplicationEngine engine;
     VirtualJoystick vjoy;
-
     engine.rootContext()->setContextProperty("joystick", &vjoy);
-    const QUrl url(QStringLiteral("qrc:/main.qml"));
+    engine.rootContext()->setContextProperty("virtualGamepadAvailable", vjoy.available());
 
+    const QUrl url(QStringLiteral("qrc:/main.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
-        &app, [url](QObject *obj, const QUrl &objUrl) {
-            if (!obj && url == objUrl)
-                QCoreApplication::exit(-1);
-            QQuickWindow *window = qobject_cast<QQuickWindow *>(obj);
-        if (window) {
-            window->setColor(Qt::transparent);  // Transparent background
-        }
-        }, Qt::QueuedConnection);
+                     &app, [url](QObject *obj, const QUrl &objUrl) {
+        if (!obj && url == objUrl) QCoreApplication::exit(-1);
+        if (auto *window = qobject_cast<QQuickWindow *>(obj))
+            window->setColor(Qt::transparent);
+    }, Qt::QueuedConnection);
 
     engine.load(url);
-
+    if (engine.rootObjects().isEmpty()) return -1;
     return app.exec();
 }
