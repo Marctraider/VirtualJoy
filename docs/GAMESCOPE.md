@@ -1,7 +1,7 @@
 # CachyOS Handheld / Gamescope implementation notes
 
 ## Two independent paths
-- **Rendering:** the Qt window must be an X11 client on Gamescope's own Xwayland display and carry the `GAMESCOPE_EXTERNAL_OVERLAY` property.
+- **Rendering:** the Qt window must be an X11 client on Gamescope's own Xwayland display and carry the `GAMESCOPE_EXTERNAL_OVERLAY` property. The Qt client should be forced to the XCB platform plugin (`QT_QPA_PLATFORM=xcb`) for this path, and the window property helper must connect to the same Xwayland display.
 - **Input:** VirtualJoy creates a Linux virtual gamepad through `/dev/uinput`; the game sees these as controller events through evdev / Steam Input. The touchscreen events are consumed by the UI and translated to virtual controller events, not forwarded as pointer events to the game.
 
 ## External overlay helper (experimental)
