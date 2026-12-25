@@ -18,7 +18,7 @@ public:
     Q_INVOKABLE void setInteractiveRects(const QVariantList &rectangles);
 
 private:
-    Display *m_display = nullptr;
+    struct _XDisplay *m_display = nullptr;
     unsigned long m_window = 0;
     qreal m_devicePixelRatio = 1.0;
     bool m_shapeAvailable = false;
