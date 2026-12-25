@@ -16,6 +16,37 @@ Window {
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool //| Qt.WindowTransparentForInput
     color: "transparent"
 
+    function updateInputRegion() {
+        var controls = [
+            leftStick, rightStick,
+            btnA, btnB, btnX, btnY,
+            btnDpadUp, btnDpadDown, btnDpadLeft, btnDpadRight,
+            btnStart, btnSelect, btnTL, btnTR, btnTL2, btnTR2,
+            btnMode, btnExit
+        ];
+        var rectangles = [];
+        for (var i = 0; i < controls.length; ++i) {
+            var control = controls[i];
+            var point = control.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({
+                x: point.x,
+                y: point.y,
+                width: control.width,
+                height: control.height
+            });
+        }
+        overlayInput.setInteractiveRects(rectangles);
+    }
+
+    // Controls can be moved/resized in the existing edit modes. Refreshing
+    // the native input shape keeps click-through aligned with their geometry.
+    Timer {
+        interval: 100
+        repeat: true
+        running: root.visible
+        onTriggered: root.updateInputRegion()
+    }
+
     property int mode: 0
 
     // Define a Settings object
