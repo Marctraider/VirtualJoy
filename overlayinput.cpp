@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QVariantMap>
+#include <QVector>
 #include <QWindow>
 
 #include <X11/Xlib.h>
