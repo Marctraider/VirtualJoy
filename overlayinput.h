@@ -6,7 +6,6 @@
 
 class QQuickWindow;
 struct _XDisplay;
-using Display = _XDisplay;
 
 class OverlayInput : public QObject
 {
