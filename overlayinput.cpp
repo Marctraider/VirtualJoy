@@ -88,8 +88,9 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
         nativeRects.append(native);
     }
 
+    // Xlib's API takes a mutable pointer even though it does not modify the rectangles.
     XShapeCombineRectangles(m_display, static_cast<Window>(m_window), ShapeInput,
-                            0, 0, nativeRects.constData(), nativeRects.size(),
+                            0, 0, nativeRects.data(), nativeRects.size(),
                             ShapeSet, Unsorted);
     XFlush(m_display);
 }
