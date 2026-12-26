@@ -79,10 +79,13 @@ int main(int argc, char *argv[])
         return -1;
     }
 
-    layerWindow->setAnchors(LayerShellQt::Window::AnchorTop
-                            | LayerShellQt::Window::AnchorBottom
-                            | LayerShellQt::Window::AnchorLeft
-                            | LayerShellQt::Window::AnchorRight);
+    // Seed QFlags explicitly: combining enum values first produces an int.
+    const LayerShellQt::Window::Anchors anchors =
+        LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop)
+        | LayerShellQt::Window::AnchorBottom
+        | LayerShellQt::Window::AnchorLeft
+        | LayerShellQt::Window::AnchorRight;
+    layerWindow->setAnchors(anchors);
     layerWindow->setLayer(LayerShellQt::Window::LayerOverlay);
     layerWindow->setExclusiveZone(-1);
     layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
