@@ -71,6 +71,8 @@ int main(int argc, char *argv[])
     if (!window)
         return -1;
 
+    window->setColor(Qt::transparent);
+
     auto *layerWindow = LayerShellQt::Window::get(window);
     if (!layerWindow) {
         qCritical() << "VirtualJoy: LayerShellQt integration is unavailable. Install the Qt 6 layer-shell-qt runtime and plugin.";
