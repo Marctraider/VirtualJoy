@@ -5,11 +5,11 @@
 #include <QStandardPaths>
 #include <QFile>
 #include <QDir>
+#include <QScreen>
 #include <QDebug>
 
 #include "overlayinput.h"
 #include "virtualjoystick.h"
-#include <LayerShellQt/Window>
 
 static void ensureConfigFileExists()
 {
@@ -25,6 +25,13 @@ static void ensureConfigFileExists()
 
 int main(int argc, char *argv[])
 {
+    // Gamescope exposes its game session to third-party apps through XWayland.
+    // Prefer XCB when DISPLAY is available unless the user explicitly chose a backend.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")
+        && !qEnvironmentVariableIsEmpty("DISPLAY")) {
+        qputenv("QT_QPA_PLATFORM", "xcb");
+    }
+
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName("VirtualJoy");
     QCoreApplication::setApplicationName("VirtualJoy");
@@ -51,24 +58,12 @@ int main(int argc, char *argv[])
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (window) {
-        auto *layerWindow = LayerShellQt::Window::get(window);
-        if (layerWindow) {
-            layerWindow->setAnchors(LayerShellQt::Window::AnchorTop
-                                    | LayerShellQt::Window::AnchorBottom
-                                    | LayerShellQt::Window::AnchorLeft
-                                    | LayerShellQt::Window::AnchorRight);
-            layerWindow->setLayer(LayerShellQt::Window::LayerOverlay);
-            layerWindow->setExclusiveZone(-1);
-            layerWindow->setKeyboardInteractivity(
-                LayerShellQt::Window::KeyboardInteractivityNone);
-            layerWindow->setActivateOnShow(false);
-        } else {
-            qWarning() << "VirtualJoy: could not initialize KDE layer-shell window.";
-        }
-
+        // Create the XWayland window before mapping it so Gamescope sees its
+        // overlay/input properties on the initial MapNotify.
+        window->create();
         overlayInput.attach(window);
-        window->show();
         QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
+        window->show();
     }
 
     return app.exec();
