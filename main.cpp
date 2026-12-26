@@ -34,7 +34,6 @@ int main(int argc, char *argv[])
     OverlayInput overlayInput;
     engine.rootContext()->setContextProperty("joystick", &vjoy);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
-    engine.rootContext()->setContextProperty("virtualGamepadAvailable", vjoy.available());
 
     const QUrl url(QStringLiteral("qrc:/main.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
