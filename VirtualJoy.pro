@@ -15,4 +15,4 @@ HEADERS += \
 RESOURCES += \
     qml.qrc
 
-LIBS += -lX11
+LIBS += -lLayerShellQtInterface
