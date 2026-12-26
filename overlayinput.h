@@ -2,26 +2,23 @@
 #define OVERLAYINPUT_H
 
 #include <QObject>
+#include <QPointer>
 #include <QVariantList>
 
 class QQuickWindow;
-struct _XDisplay;
 
 class OverlayInput : public QObject
 {
     Q_OBJECT
 public:
     explicit OverlayInput(QObject *parent = nullptr);
-    ~OverlayInput() override;
+    ~OverlayInput() override = default;
 
     Q_INVOKABLE void attach(QQuickWindow *window);
     Q_INVOKABLE void setInteractiveRects(const QVariantList &rectangles);
 
 private:
-    struct _XDisplay *m_display = nullptr;
-    unsigned long m_window = 0;
-    qreal m_devicePixelRatio = 1.0;
-    bool m_shapeAvailable = false;
+    QPointer<QQuickWindow> m_window;
 };
 
 #endif // OVERLAYINPUT_H
