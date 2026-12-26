@@ -11,7 +11,7 @@ Window {
     height: 480
     title: qsTr("VirtualJoy")
     // completely transparent background
-    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool //| Qt.WindowTransparentForInput
+    flags: Qt.FramelessWindowHint
     color: "transparent"
 
     function updateInputRegion() {
