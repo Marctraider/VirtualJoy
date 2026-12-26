@@ -14,6 +14,3 @@ HEADERS += \
 
 RESOURCES += \
     qml.qrc
-
-# X Shape is used to restrict X11/XWayland input to the visible controls.
-LIBS += -lX11 -lXext
