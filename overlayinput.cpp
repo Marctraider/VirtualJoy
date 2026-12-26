@@ -42,8 +42,11 @@ void OverlayInput::attach(QQuickWindow *window)
 
         const ::Window xid = static_cast<::Window>(m_window->winId());
         const unsigned long enabled = 1;
+        const Atom externalOverlayAtom = XInternAtom(display, "GAMESCOPE_EXTERNAL_OVERLAY", False);
         const Atom overlayAtom = XInternAtom(display, "STEAM_OVERLAY", False);
         const Atom inputFocusAtom = XInternAtom(display, "STEAM_INPUT_FOCUS", False);
+        XChangeProperty(display, xid, externalOverlayAtom, XA_CARDINAL, 32, PropModeReplace,
+                        reinterpret_cast<const unsigned char *>(&enabled), 1);
         XChangeProperty(display, xid, overlayAtom, XA_CARDINAL, 32, PropModeReplace,
                         reinterpret_cast<const unsigned char *>(&enabled), 1);
         XChangeProperty(display, xid, inputFocusAtom, XA_CARDINAL, 32, PropModeReplace,
