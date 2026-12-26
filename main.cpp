@@ -86,6 +86,8 @@ int main(int argc, char *argv[])
     layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
     layerWindow->setActivateOnShow(false);
 
+    // Create the native layer-shell surface before applying its input region.
+    window->create();
     overlayInput.attach(window);
     QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
     window->show();
