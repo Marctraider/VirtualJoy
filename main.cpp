@@ -5,7 +5,6 @@
 #include <QStandardPaths>
 #include <QFile>
 #include <QDir>
-#include <QScreen>
 #include <QDebug>
 
 #include "overlayinput.h"
