@@ -1,6 +1,5 @@
 import QtQuick 6.4
 import QtQuick.Controls 6.4
-import QtQuick.Layouts 6.4
 import QtQuick.Window 6.4
 import Qt.labs.settings 1.0
 
@@ -192,7 +191,7 @@ Window {
         appSettings.btnStart_H = btnStart.height
         appSettings.btnDpadUp_H = btnDpadUp.height
         appSettings.btnDpadDown_H = btnDpadDown.height
-        appSettings.btnDpadLeft_H = btnDpadLeft.height
+        appSettings.btnDpadLeft_H = btnDpadLeft.width
         appSettings.btnDpadRight_H = btnDpadRight.height
 
     }
@@ -266,13 +265,8 @@ Window {
             height: appSettings.btnA_H || null
             label: "A"
             mode: root.mode
-            // anchors.top: parent.top
-            // anchors.right: parent.right
-            // anchors.topMargin: parent.height * 0.6
-            // anchors.rightMargin: parent.width * 0.15
             onButtonPressed: joystick.button(buttons.btn_A, 1)
             onButtonReleased: joystick.button(buttons.btn_A, 0)
-
         }
 
         RoundGamepadButton {
