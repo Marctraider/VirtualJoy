@@ -6,7 +6,7 @@ import Qt.labs.settings 1.0
 
 Window {
     id: root
-    visible: true
+    visible: false
     width: 800
     height: 480
     title: qsTr("VirtualJoy")
