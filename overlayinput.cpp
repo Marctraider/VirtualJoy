@@ -31,26 +31,30 @@ void OverlayInput::attach(QQuickWindow *window)
 
     m_window = window;
 
-    // Gamescope's interactive overlay path is XWayland-based. Tag the
-    // window before it is mapped so Gamescope routes touch input to it.
-    Display *display = XOpenDisplay(nullptr);
-    if (!display) {
-        qWarning() << "VirtualJoy: cannot connect to the X11 display.";
-        return;
+    if (platform == QStringLiteral("xcb")) {
+        // Gamescope's interactive overlay path is XWayland-based. Tag the
+        // window before it is mapped so Gamescope sees the properties on MapNotify.
+        Display *display = XOpenDisplay(nullptr);
+        if (!display) {
+            qWarning() << "VirtualJoy: cannot connect to the X11 display.";
+            return;
+        }
+
+        const ::Window xid = static_cast<::Window>(m_window->winId());
+        const unsigned long enabled = 1;
+        const Atom overlayAtom = XInternAtom(display, "STEAM_OVERLAY", False);
+        const Atom inputFocusAtom = XInternAtom(display, "STEAM_INPUT_FOCUS", False);
+        XChangeProperty(display, xid, overlayAtom, XA_CARDINAL, 32, PropModeReplace,
+                        reinterpret_cast<const unsigned char *>(&enabled), 1);
+        XChangeProperty(display, xid, inputFocusAtom, XA_CARDINAL, 32, PropModeReplace,
+                        reinterpret_cast<const unsigned char *>(&enabled), 1);
+        XSync(display, False);
+        XCloseDisplay(display);
+
+        qInfo() << "VirtualJoy: registered as an interactive Gamescope XWayland overlay.";
+    } else {
+        qInfo() << "VirtualJoy: Wayland input region enabled; Gamescope overlay registration requires XWayland.";
     }
-
-    const ::Window xid = static_cast<::Window>(m_window->winId());
-    const unsigned long enabled = 1;
-    const Atom overlayAtom = XInternAtom(display, "STEAM_OVERLAY", False);
-    const Atom inputFocusAtom = XInternAtom(display, "STEAM_INPUT_FOCUS", False);
-    XChangeProperty(display, xid, overlayAtom, XA_CARDINAL, 32, PropModeReplace,
-                    reinterpret_cast<const unsigned char *>(&enabled), 1);
-    XChangeProperty(display, xid, inputFocusAtom, XA_CARDINAL, 32, PropModeReplace,
-                    reinterpret_cast<const unsigned char *>(&enabled), 1);
-    XSync(display, False);
-    XCloseDisplay(display);
-
-    qInfo() << "VirtualJoy: registered as an interactive Gamescope XWayland overlay.";
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
