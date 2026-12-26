@@ -4,39 +4,23 @@ On-screen virtual gamepad for touch devices on Linux, targeting Steam Game Mode 
 
 ## Gamescope / Steam Game Mode
 
-Build VirtualJoy, then use the included launch wrapper for each game that should
-have touch controls. In that game's Steam Launch Options, set:
+Build VirtualJoy with Qt 6 and the Qt 6 layer-shell-qt runtime/development package installed. Launch it alongside the game using the included wrapper. In that game's Steam Launch Options, set:
 
 ```bash
 bash "$HOME/VirtualJoy/run-with-virtualjoy.sh" %command%
 ```
 
-The wrapper starts the game and VirtualJoy as sibling processes, so both inherit
-the same Steam/Gamescope XWayland display. It closes VirtualJoy when the game exits.
+VirtualJoy uses Gamescope's native Wayland layer-shell protocol, not an XWayland window. The surface is placed in the overlay layer and spans the game output. Its Wayland input region is restricted to the visible touch controls.
 
-VirtualJoy marks its XWayland window with `GAMESCOPE_EXTERNAL_OVERLAY` so Gamescope
-composites it above the game. It also sets `STEAM_OVERLAY` and
-`STEAM_INPUT_FOCUS` to request interactive input focus.
+Gamescope's native touch-passthrough path hit-tests each touch against layer-shell overlay input regions. In Gamescope touch passthrough mode, touches inside VirtualJoy controls are delivered to VirtualJoy; touches outside those controls continue to the game. A touch remains routed to the surface where it began while it is held, so joystick drags remain attached to VirtualJoy.
 
-**Important input limitation:** Gamescope's external-overlay visibility and its
-interactive input-focus path are separate mechanisms. The focus properties can
-take input away from the game while the overlay is interactive. The X Shape
-input region is restricted to VirtualJoy controls, but per-control touch
-passthrough to the game has not yet been verified on Gamescope. Do not assume
-that touches outside controls reach the game until tested on the target device.
-The known third-party Gamescope workaround demonstrates whole-window
-click-through versus interactive modes, not independent touch routing for
-multiple regions.
+**Important:** this requires Gamescope's touchscreen click mode to be `Passthrough`. Other touch modes emulate mouse/trackpad behavior and do not provide the mixed per-control routing this app needs. The actual setting name and availability depend on the SteamOS/Gamescope build.
 
 ## KDE Desktop Mode
 
-KDE Desktop Mode remains useful for building and preliminary visual checks.
-Gamescope-specific window properties are ignored by KWin, so foreground
-behavior in KDE is not a test of the Steam Game Mode overlay.
+KDE Desktop Mode remains useful for building and preliminary visual checks. LayerShellQt also works with Wayland compositors that implement `wlr-layer-shell`; ordinary X11 sessions are not supported by this overlay path.
 
 ## Current limitations
 
-- Simultaneous VirtualJoy control input and game input through unused touch
-  regions remains unverified and is the next architectural test.
-- Virtual gamepad output through `/dev/uinput` is a separate stage and is not
-  proven by visual touch feedback.
+- The Gamescope source implements the required per-region touch routing, but it still needs on-device verification on the Legion Go 2.
+- Virtual gamepad output through `/dev/uinput` is a separate stage and is not proven by visual touch feedback.
