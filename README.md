@@ -4,6 +4,16 @@ On-screen virtual gamepad for touch devices on Linux, targeting Steam Game Mode 
 
 ## Gamescope / Steam Game Mode
 
+Build VirtualJoy, then use the included launch wrapper for each game that should
+have touch controls. In that game's Steam Launch Options, set:
+
+```bash
+bash "$HOME/VirtualJoy/run-with-virtualjoy.sh" %command%
+```
+
+The wrapper starts the game and VirtualJoy as sibling processes, so both inherit
+the same Steam/Gamescope XWayland display. It closes VirtualJoy when the game exits.
+
 VirtualJoy uses Gamescope's XWayland overlay integration. It marks its window with
 `STEAM_OVERLAY` and `STEAM_INPUT_FOCUS` before the window is mapped. Gamescope
 then keeps the window in its interactive overlay plane and directs touch input to it.
