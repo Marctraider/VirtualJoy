@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QDebug>
 
+#include <LayerShellQt/Window>
+
 #include "overlayinput.h"
 #include "virtualjoystick.h"
 
@@ -24,10 +26,15 @@ static void ensureConfigFileExists()
 
 int main(int argc, char *argv[])
 {
-    // Gamescope exposes its game session to third-party apps through XWayland.
-    // Prefer XCB when DISPLAY is available unless the user explicitly chose a backend.
-    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")
-        && !qEnvironmentVariableIsEmpty("DISPLAY")) {
+    // Gamescope exposes a native Wayland socket as well as XWayland. Prefer
+    // Wayland so the window is a real layer-shell surface, not an X11 overlay.
+    if (!qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")) {
+        const QByteArray platform = qgetenv("QT_QPA_PLATFORM");
+        if (platform.isEmpty() || platform == "xcb")
+            qputenv("QT_QPA_PLATFORM", "wayland");
+        qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell");
+    } else if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")
+               && !qEnvironmentVariableIsEmpty("DISPLAY")) {
         qputenv("QT_QPA_PLATFORM", "xcb");
     }
 
@@ -35,6 +42,11 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("VirtualJoy");
     QCoreApplication::setApplicationName("VirtualJoy");
     ensureConfigFileExists();
+
+    if (QGuiApplication::platformName() != QStringLiteral("wayland")) {
+        qCritical() << "VirtualJoy: native Gamescope overlay unavailable; launch it with Gamescope's WAYLAND_DISPLAY.";
+        return -1;
+    }
 
     QQmlApplicationEngine engine;
     VirtualJoystick vjoy;
@@ -56,14 +68,27 @@ int main(int argc, char *argv[])
         return -1;
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    if (window) {
-        // Create the XWayland window before mapping it so Gamescope sees its
-        // overlay/input properties on the initial MapNotify.
-        window->create();
-        overlayInput.attach(window);
-        QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
-        window->show();
+    if (!window)
+        return -1;
+
+    auto *layerWindow = LayerShellQt::Window::get(window);
+    if (!layerWindow) {
+        qCritical() << "VirtualJoy: LayerShellQt integration is unavailable. Install the Qt 6 layer-shell-qt runtime and plugin.";
+        return -1;
     }
+
+    layerWindow->setAnchors(LayerShellQt::Window::AnchorTop
+                            | LayerShellQt::Window::AnchorBottom
+                            | LayerShellQt::Window::AnchorLeft
+                            | LayerShellQt::Window::AnchorRight);
+    layerWindow->setLayer(LayerShellQt::Window::LayerOverlay);
+    layerWindow->setExclusiveZone(-1);
+    layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+    layerWindow->setActivateOnShow(false);
+
+    overlayInput.attach(window);
+    QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
+    window->show();
 
     return app.exec();
 }
