@@ -190,7 +190,7 @@ Window {
         appSettings.btnStart_H = btnStart.height
         appSettings.btnDpadUp_H = btnDpadUp.height
         appSettings.btnDpadDown_H = btnDpadDown.height
-        appSettings.btnDpadLeft_H = btnDpadLeft.width
+        appSettings.btnDpadLeft_H = btnDpadLeft.height
         appSettings.btnDpadRight_H = btnDpadRight.height
 
     }
