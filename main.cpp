@@ -9,6 +9,7 @@
 
 #include "overlayinput.h"
 #include "virtualjoystick.h"
+#include <LayerShellQt/Window>
 
 static void ensureConfigFileExists()
 {
@@ -49,9 +50,26 @@ int main(int argc, char *argv[])
         return -1;
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    overlayInput.attach(window);
-    if (window)
+    if (window) {
+        auto *layerWindow = LayerShellQt::Window::get(window);
+        if (layerWindow) {
+            layerWindow->setAnchors(LayerShellQt::Window::AnchorTop
+                                    | LayerShellQt::Window::AnchorBottom
+                                    | LayerShellQt::Window::AnchorLeft
+                                    | LayerShellQt::Window::AnchorRight);
+            layerWindow->setLayer(LayerShellQt::Window::LayerOverlay);
+            layerWindow->setExclusiveZone(-1);
+            layerWindow->setKeyboardInteractivity(
+                LayerShellQt::Window::KeyboardInteractivityNone);
+            layerWindow->setActivateOnShow(false);
+        } else {
+            qWarning() << "VirtualJoy: could not initialize KDE layer-shell window.";
+        }
+
+        overlayInput.attach(window);
+        window->show();
         QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
+    }
 
     return app.exec();
 }
