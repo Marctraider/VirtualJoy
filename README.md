@@ -1,29 +1,33 @@
 # VirtualJoy
 
-On-screen virtual gamepad for touch devices on Linux.
+On-screen virtual gamepad for touch devices on Linux, targeting Steam Game Mode / Gamescope.
 
-![VirtualJoy](screenshot.png)
+## Gamescope / Steam Game Mode
 
-## Usage
+VirtualJoy uses Gamescope's XWayland overlay integration. It marks its window with
+`STEAM_OVERLAY` and `STEAM_INPUT_FOCUS` before the window is mapped. Gamescope
+then keeps the window in its interactive overlay plane and directs touch input to it.
 
-Launch VirtualJoy and place it above the game or application you want to control. Use the **Mode** button to switch between normal, move, and resize modes.
+The window's native input shape is restricted to the visible gamepad controls.
+Touches on controls go to VirtualJoy; touches outside those regions should continue
+to the game underneath. The input shape is refreshed while controls are moved or
+resized.
 
-## Selective click-through (X11/XWayland)
+When `DISPLAY` is available and `QT_QPA_PLATFORM` has not been explicitly set,
+VirtualJoy selects Qt's `xcb` platform plugin automatically. This is intentional:
+Gamescope's supported third-party overlay mechanism is an XWayland window, not a
+Wayland layer-shell surface. An explicit `QT_QPA_PLATFORM` setting is respected.
 
-On X11 and XWayland, VirtualJoy limits the window's native input region to the gamepad controls. Touches/clicks on the controls are handled by VirtualJoy; unused transparent areas are passed to the window underneath.
+## KDE Desktop Mode
 
-The current implementation uses the X Shape input-region extension and links against `libX11` and `libXext`. On Arch-based systems, the development headers are provided by the X11 libraries packages.
-
-If your KDE session is Wayland, launch the application on XWayland for this feature:
-
-```bash
-QT_QPA_PLATFORM=xcb ./VirtualJoy
-```
-
-On other Qt platform plugins, the app continues to run but selective click-through is not currently enabled. The native input region is recalculated while the window is visible so moving/resizing controls in edit modes is reflected.
+KDE Desktop Mode remains useful for building and preliminary visual checks.
+On KDE Wayland, the app can run through XWayland. Gamescope-specific window
+properties are ignored by KWin, so foreground behavior in KDE is not a test of
+the Steam Game Mode overlay.
 
 ## Current limitations
 
-- Selective click-through currently targets X11/XWayland; native Wayland input-region support is not implemented.
-- Always-on-top behavior is a separate concern and still needs verification against normal KDE windows and Gamescope.
-- Gamescope external-overlay registration and touch delivery have not yet been validated on handheld hardware.
+- Actual Gamescope touch routing and click-through still require verification
+  in Steam Game Mode on the target handheld.
+- Virtual gamepad output through `/dev/uinput` is a separate stage and is not
+  proven by visual touch feedback.
