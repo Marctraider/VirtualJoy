@@ -6,6 +6,8 @@
 #include <QRect>
 #include <QRegion>
 #include <QVariantMap>
+#include <X11/Xatom.h>
+#include <X11/Xlib.h>
 
 OverlayInput::OverlayInput(QObject *parent)
     : QObject(parent)
@@ -28,7 +30,27 @@ void OverlayInput::attach(QQuickWindow *window)
     }
 
     m_window = window;
-    qInfo() << "VirtualJoy: platform-native selective input region enabled on" << platform;
+
+    // Gamescope's interactive overlay path is XWayland-based. Tag the
+    // window before it is mapped so Gamescope routes touch input to it.
+    Display *display = XOpenDisplay(nullptr);
+    if (!display) {
+        qWarning() << "VirtualJoy: cannot connect to the X11 display.";
+        return;
+    }
+
+    const ::Window xid = static_cast<::Window>(m_window->winId());
+    const unsigned long enabled = 1;
+    const Atom overlayAtom = XInternAtom(display, "STEAM_OVERLAY", False);
+    const Atom inputFocusAtom = XInternAtom(display, "STEAM_INPUT_FOCUS", False);
+    XChangeProperty(display, xid, overlayAtom, XA_CARDINAL, 32, PropModeReplace,
+                    reinterpret_cast<const unsigned char *>(&enabled), 1);
+    XChangeProperty(display, xid, inputFocusAtom, XA_CARDINAL, 32, PropModeReplace,
+                    reinterpret_cast<const unsigned char *>(&enabled), 1);
+    XSync(display, False);
+    XCloseDisplay(display);
+
+    qInfo() << "VirtualJoy: registered as an interactive Gamescope XWayland overlay.";
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
