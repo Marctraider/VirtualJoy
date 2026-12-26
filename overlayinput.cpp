@@ -6,8 +6,6 @@
 #include <QRect>
 #include <QRegion>
 #include <QVariantMap>
-#include <X11/Xatom.h>
-#include <X11/Xlib.h>
 
 OverlayInput::OverlayInput(QObject *parent)
     : QObject(parent)
@@ -22,42 +20,14 @@ void OverlayInput::attach(QQuickWindow *window)
     }
 
     const QString platform = QGuiApplication::platformName();
-    if (platform != QStringLiteral("wayland")
-        && platform != QStringLiteral("xcb")) {
-        qWarning() << "VirtualJoy: native input regions are not configured for platform"
+    if (platform != QStringLiteral("wayland")) {
+        qWarning() << "VirtualJoy: Gamescope touch passthrough requires the native Wayland platform; current platform is"
                    << platform;
         return;
     }
 
     m_window = window;
-
-    if (platform == QStringLiteral("xcb")) {
-        // Gamescope's interactive overlay path is XWayland-based. Tag the
-        // window before it is mapped so Gamescope sees the properties on MapNotify.
-        Display *display = XOpenDisplay(nullptr);
-        if (!display) {
-            qWarning() << "VirtualJoy: cannot connect to the X11 display.";
-            return;
-        }
-
-        const ::Window xid = static_cast<::Window>(m_window->winId());
-        const unsigned long enabled = 1;
-        const Atom externalOverlayAtom = XInternAtom(display, "GAMESCOPE_EXTERNAL_OVERLAY", False);
-        const Atom overlayAtom = XInternAtom(display, "STEAM_OVERLAY", False);
-        const Atom inputFocusAtom = XInternAtom(display, "STEAM_INPUT_FOCUS", False);
-        XChangeProperty(display, xid, externalOverlayAtom, XA_CARDINAL, 32, PropModeReplace,
-                        reinterpret_cast<const unsigned char *>(&enabled), 1);
-        XChangeProperty(display, xid, overlayAtom, XA_CARDINAL, 32, PropModeReplace,
-                        reinterpret_cast<const unsigned char *>(&enabled), 1);
-        XChangeProperty(display, xid, inputFocusAtom, XA_CARDINAL, 32, PropModeReplace,
-                        reinterpret_cast<const unsigned char *>(&enabled), 1);
-        XSync(display, False);
-        XCloseDisplay(display);
-
-        qInfo() << "VirtualJoy: registered as an interactive Gamescope XWayland overlay.";
-    } else {
-        qInfo() << "VirtualJoy: Wayland input region enabled; Gamescope overlay registration requires XWayland.";
-    }
+    qInfo() << "VirtualJoy: native Wayland input region attached for Gamescope layer-shell routing.";
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
@@ -65,8 +35,8 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
     if (!m_window)
         return;
 
-    // QQuickItem geometry and QWindow masks both use Qt logical coordinates.
-    // QWindow converts the region to native coordinates for the active platform.
+    // On Wayland, QWindow::setMask updates the wl_surface input region. Gamescope
+    // uses that region to hit-test each touch against layer-shell external overlays.
     QRegion inputRegion;
     for (const QVariant &entry : rectangles) {
         const QVariantMap rect = entry.toMap();
