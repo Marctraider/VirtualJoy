@@ -44,10 +44,13 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
         const int y = qRound(shape.value(QStringLiteral("y")).toDouble());
         const int width = qRound(shape.value(QStringLiteral("width")).toDouble());
         const int height = qRound(shape.value(QStringLiteral("height")).toDouble());
-        if (width <= 0 || height <= 0)
+        const int inset = qMax(0, shape.value(QStringLiteral("inset")).toInt());
+        const int hitWidth = width - (2 * inset);
+        const int hitHeight = height - (2 * inset);
+        if (hitWidth <= 0 || hitHeight <= 0)
             continue;
 
-        const QRect bounds(x, y, width, height);
+        const QRect bounds(x + inset, y + inset, hitWidth, hitHeight);
         if (shape.value(QStringLiteral("shape")).toString() == QStringLiteral("ellipse"))
             inputRegion += QRegion(bounds, QRegion::Ellipse);
         else
