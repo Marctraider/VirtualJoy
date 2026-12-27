@@ -56,7 +56,7 @@ Button {
         text: rectangularButton.glyph.length > 0 ? rectangularButton.glyph : rectangularButton.label
         color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
         font.bold: true
-        font.pixelSize: Math.max(1, Math.min(24, Math.min(rectangularButton.width, rectangularButton.height) * 0.55))
+        font.pixelSize: Math.max(rectangularButton.uiScale, Math.min(24 * rectangularButton.uiScale, Math.min(rectangularButton.width, rectangularButton.height) * 0.55))
         fontSizeMode: Text.Fit
         minimumPixelSize: 1
         wrapMode: Text.WordWrap
@@ -100,7 +100,7 @@ Button {
             if (rectangularButton.mode === 1 && (tp.pressed || tp.updated)) {
                 var deltaX = tp.sceneX - rectangularButton.pressSceneX;
                 var deltaY = tp.sceneY - rectangularButton.pressSceneY;
-                if (Math.abs(deltaX) + Math.abs(deltaY) > 4) rectangularButton.editMoved = true;
+                if (Math.abs(deltaX) + Math.abs(deltaY) > 4 * rectangularButton.uiScale) rectangularButton.editMoved = true;
                 if (rectangularButton.resizing) {
                     if (rectangularButton.displayShape === "circle") {
                         var circleDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
