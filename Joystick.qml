@@ -7,6 +7,12 @@ Item {
     clip: true
 
     signal joystickMoved(real dx, real dy)
+    signal controlSelected()
+
+    property string label: "Joystick"
+    property string controlType: ""
+    property string controlAction: ""
+    property bool isSelected: false
 
     property int mode: 0
     property var editorRoot
@@ -26,7 +32,7 @@ Item {
         color: "#555"
         opacity: 0.6
         border.width: Math.min(3, Math.max(1, Math.min(stick.width, stick.height) / 10))
-        border.color: stick.mode === 1 ? "#35c96f" : "gray"
+        border.color: stick.isSelected ? "#f5c542" : stick.mode === 1 ? "#35c96f" : "gray"
 
         Rectangle {
             id: knob
@@ -49,6 +55,7 @@ Item {
             onPressed: {
                 var tp = area.touchPoints[0];
                 if (stick.mode === 1) {
+                    stick.controlSelected();
                     stick.pressSceneX = tp.sceneX;
                     stick.pressSceneY = tp.sceneY;
                     stick.initialX = stick.x;
