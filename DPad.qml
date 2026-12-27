@@ -174,11 +174,11 @@ Item {
                 if (tp.pressed || tp.updated)
                     dpad.updateDirectionAt(tp.x, tp.y);
             } else if (tp.pressed || tp.updated) {
-                var deltaX = tp.sceneX - dpad.pressSceneX;
-                var deltaY = tp.sceneY - dpad.pressSceneY;
+                var deltaX = (tp.sceneX - dpad.pressSceneX) / dpad.editorRoot.uiScale;
+                var deltaY = (tp.sceneY - dpad.pressSceneY) / dpad.editorRoot.uiScale;
                 if (dpad.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
-                    var available = Math.min(dpad.editorRoot.width - dpad.x, dpad.editorRoot.height - dpad.y);
+                    var available = Math.min(dpad.editorRoot.designWidth - dpad.x, dpad.editorRoot.designHeight - dpad.y);
                     var newSize = dpad.editorRoot.clampSize(dpad.initialSize + sizeDelta, 40, available);
                     dpad.editorRoot.tryResizeControl(dpad, newSize, newSize);
                 } else {
