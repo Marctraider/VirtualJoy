@@ -105,7 +105,7 @@ Window {
             return false;
 
         // The Mode button's exact rectangle is permanently reserved.
-        if (overlaps(x, y, width, height,
+        if (control !== btnMode && overlaps(x, y, width, height,
                      btnMode.x, btnMode.y, btnMode.width, btnMode.height))
             return false;
 
@@ -175,6 +175,24 @@ Window {
 
         var accepted = [];
         var changed = false;
+
+        // Mode is fixed-size and has priority over every other control.
+        // Restore a missing/invalid saved position to its default 15% placement.
+        var defaultModeX = snapGrid((root.width - gridSize) / 2);
+        var defaultModeY = Math.max(reservedTopHeight,
+            snapGrid(root.height * 0.15));
+        var modeX = appSettings.btnMode_X;
+        var modeY = appSettings.btnMode_Y;
+        var modePositionValid = modeX >= 0 && modeY >= reservedTopHeight
+            && modeX % gridSize === 0 && modeY % gridSize === 0
+            && modeX + gridSize <= root.width
+            && modeY + gridSize <= root.height;
+        btnMode.width = gridSize;
+        btnMode.height = gridSize;
+        btnMode.x = modePositionValid ? modeX : defaultModeX;
+        btnMode.y = modePositionValid ? modeY : defaultModeY;
+        if (!modePositionValid)
+            changed = true;
 
         // First launch: create a clean, non-overlapping layout on the usable grid.
         if (appSettings.initialLayoutVersion < 1) {
@@ -289,6 +307,8 @@ Window {
         id: appSettings
         category: "uiPositions"
         property int initialLayoutVersion: 0
+        property int btnMode_X: -1
+        property int btnMode_Y: -1
         property int leftStick_X
         property int leftStick_Y
 
@@ -365,6 +385,10 @@ Window {
         property int btnDpadRight_H
     }
     function savePosition() {
+
+        // Save Mode's movable position; its dimensions are deliberately fixed.
+        appSettings.btnMode_X = btnMode.x;
+        appSettings.btnMode_Y = btnMode.y;
 
         //Saving x and y and with and height of all controls to config file
         appSettings.leftStick_X = leftStick.x;
@@ -582,8 +606,8 @@ Window {
         RectangularGamepadButton {
             id: btnMode
             layoutReserved: true
-            x: (root.width - width) / 2
-            y: Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize
+            x: appSettings.btnMode_X >= 0 ? appSettings.btnMode_X : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
+            y: appSettings.btnMode_Y >= root.reservedTopHeight ? appSettings.btnMode_Y : Math.max(root.reservedTopHeight, Math.round((root.height * 0.15) / root.gridSize) * root.gridSize)
             width: 40
             height: 40
             label: "Mode"
