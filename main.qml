@@ -77,6 +77,9 @@ Window {
         updateInputRegion();
     }
 
+    readonly property real layoutWidth: 1920
+    readonly property real layoutHeight: 1200
+    readonly property real layoutScale: Math.min(width / layoutWidth, height / layoutHeight)
     readonly property int gridSize: 40
     readonly property int reservedTopHeight: 40
 
@@ -90,40 +93,49 @@ Window {
             var control = controls[i];
             if (!control || !control.visible) continue;
             var point = control.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: point.x, y: point.y, width: control.width, height: control.height,
+            var endPoint = control.mapToItem(root.contentItem, control.width, control.height);
+            rectangles.push({ x: point.x, y: point.y, width: endPoint.x - point.x, height: endPoint.y - point.y,
                               shape: control.inputShape || "rect", inset: 2 });
         }
         if (editorToolbar.visible) {
             var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: barPoint.x, y: barPoint.y, width: editorToolbar.width, height: editorToolbar.height });
+            var barPointEnd = editorToolbar.mapToItem(root.contentItem, editorToolbar.width, editorToolbar.height);
+            rectangles.push({ x: barPoint.x, y: barPoint.y, width: barPointEnd.x - barPoint.x, height: barPointEnd.y - barPoint.y });
         }
         if (shapeMenu.visible) {
             var shapePoint = shapeMenu.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: shapePoint.x, y: shapePoint.y, width: shapeMenu.width, height: shapeMenu.height });
+            var shapePointEnd = shapeMenu.mapToItem(root.contentItem, shapeMenu.width, shapeMenu.height);
+            rectangles.push({ x: shapePoint.x, y: shapePoint.y, width: shapePointEnd.x - shapePoint.x, height: shapePointEnd.y - shapePoint.y });
         }
         if (addMenu.visible) {
             var menuPoint = addMenu.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: menuPoint.x, y: menuPoint.y, width: addMenu.width, height: addMenu.height });
+            var menuPointEnd = addMenu.mapToItem(root.contentItem, addMenu.width, addMenu.height);
+            rectangles.push({ x: menuPoint.x, y: menuPoint.y, width: menuPointEnd.x - menuPoint.x, height: menuPointEnd.y - menuPoint.y });
         }
         if (opacityMenu.visible) {
             var opacityPoint = opacityMenu.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: opacityPoint.x, y: opacityPoint.y, width: opacityMenu.width, height: opacityMenu.height });
+            var opacityPointEnd = opacityMenu.mapToItem(root.contentItem, opacityMenu.width, opacityMenu.height);
+            rectangles.push({ x: opacityPoint.x, y: opacityPoint.y, width: opacityPointEnd.x - opacityPoint.x, height: opacityPointEnd.y - opacityPoint.y });
         }
         if (gamepadMenu.visible) {
             var gamepadPoint = gamepadMenu.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: gamepadPoint.x, y: gamepadPoint.y, width: gamepadMenu.width, height: gamepadMenu.height });
+            var gamepadPointEnd = gamepadMenu.mapToItem(root.contentItem, gamepadMenu.width, gamepadMenu.height);
+            rectangles.push({ x: gamepadPoint.x, y: gamepadPoint.y, width: gamepadPointEnd.x - gamepadPoint.x, height: gamepadPointEnd.y - gamepadPoint.y });
         }
         if (keyboardMenu.visible) {
             var keyboardPoint = keyboardMenu.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: keyboardPoint.x, y: keyboardPoint.y, width: keyboardMenu.width, height: keyboardMenu.height });
+            var keyboardPointEnd = keyboardMenu.mapToItem(root.contentItem, keyboardMenu.width, keyboardMenu.height);
+            rectangles.push({ x: keyboardPoint.x, y: keyboardPoint.y, width: keyboardPointEnd.x - keyboardPoint.x, height: keyboardPointEnd.y - keyboardPoint.y });
         }
         if (modifierMenu.visible) {
             var modifierPoint = modifierMenu.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: modifierPoint.x, y: modifierPoint.y, width: modifierMenu.width, height: modifierMenu.height });
+            var modifierPointEnd = modifierMenu.mapToItem(root.contentItem, modifierMenu.width, modifierMenu.height);
+            rectangles.push({ x: modifierPoint.x, y: modifierPoint.y, width: modifierPointEnd.x - modifierPoint.x, height: modifierPointEnd.y - modifierPoint.y });
         }
         if (glyphMenu.visible) {
             var glyphPoint = glyphMenu.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: glyphPoint.x, y: glyphPoint.y, width: glyphMenu.width, height: glyphMenu.height });
+            var glyphPointEnd = glyphMenu.mapToItem(root.contentItem, glyphMenu.width, glyphMenu.height);
+            rectangles.push({ x: glyphPoint.x, y: glyphPoint.y, width: glyphPointEnd.x - glyphPoint.x, height: glyphPointEnd.y - glyphPoint.y });
         }
         overlayInput.setInteractiveRects(rectangles);
     }
@@ -138,6 +150,7 @@ Window {
     // In edit mode, empty overlay space is interactive so it can clear selection.
     // This MouseArea sits beneath controls and toolbar items.
     MouseArea {
+        parent: canvas
         anchors.fill: parent
         enabled: root.mode === 1
         z: 1
@@ -178,7 +191,7 @@ Window {
     }
 
     function isAreaFree(control, x, y, width, height, occupiedControls) {
-        if (x < 0 || y < reservedTopHeight || x + width > root.width || y + height > root.height)
+        if (x < 0 || y < reservedTopHeight || x + width > canvas.width || y + height > canvas.height)
             return false;
         if (control !== btnMode && overlaps(x, y, width, height, btnMode.x, btnMode.y, btnMode.width, btnMode.height))
             return false;
@@ -193,8 +206,8 @@ Window {
     }
 
     function findRandomFreePosition(control, occupiedControls) {
-        var maxX = Math.floor((root.width - control.width) / gridSize) * gridSize;
-        var maxY = Math.floor((root.height - control.height) / gridSize) * gridSize;
+        var maxX = Math.floor((canvas.width - control.width) / gridSize) * gridSize;
+        var maxY = Math.floor((canvas.height - control.height) / gridSize) * gridSize;
         if (maxX < 0 || maxY < reservedTopHeight) return null;
         var chosen = null;
         var freeCount = 0;
@@ -221,8 +234,8 @@ Window {
     }
 
     function tryMoveControl(control, requestedX, requestedY) {
-        var x = Math.max(0, Math.min(snapGrid(requestedX), Math.floor((root.width - control.width) / gridSize) * gridSize));
-        var y = Math.max(reservedTopHeight, Math.min(snapGrid(requestedY), Math.floor((root.height - control.height) / gridSize) * gridSize));
+        var x = Math.max(0, Math.min(snapGrid(requestedX), Math.floor((canvas.width - control.width) / gridSize) * gridSize));
+        var y = Math.max(reservedTopHeight, Math.min(snapGrid(requestedY), Math.floor((canvas.height - control.height) / gridSize) * gridSize));
         if (!isAreaFree(control, x, y, control.width, control.height)) return false;
         control.x = x;
         control.y = y;
@@ -230,8 +243,8 @@ Window {
     }
 
     function tryResizeControl(control, requestedWidth, requestedHeight) {
-        var width = clampSize(requestedWidth, gridSize, root.width - control.x);
-        var height = clampSize(requestedHeight, gridSize, root.height - control.y);
+        var width = clampSize(requestedWidth, gridSize, canvas.width - control.x);
+        var height = clampSize(requestedHeight, gridSize, canvas.height - control.y);
         if (!isAreaFree(control, control.x, control.y, width, height)) return false;
         control.width = width;
         control.height = height;
@@ -385,7 +398,7 @@ Window {
         var component = entry.kind === "joystick" ? joystickComponent
                      : entry.kind === "dpad" ? dpadComponent
                      : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
-        var control = component.createObject(root, props);
+        var control = component.createObject(canvas, props);
         if (!control) {
             console.error("Could not create control:", entry.id);
             return null;
@@ -487,14 +500,14 @@ Window {
     }
 
     function validateControlGeometry() {
-        if (geometryValidated || root.width < gridSize || root.height < gridSize) return;
-        var defaultModeX = snapGrid((root.width - gridSize) / 2);
-        var defaultModeY = Math.max(reservedTopHeight, Math.floor((root.height * 0.15) / gridSize) * gridSize);
+        if (geometryValidated || canvas.width < gridSize || canvas.height < gridSize) return;
+        var defaultModeX = snapGrid((canvas.width - gridSize) / 2);
+        var defaultModeY = Math.max(reservedTopHeight, Math.floor((canvas.height * 0.15) / gridSize) * gridSize);
         var savedModeX = Number(controlConfig.value("btnMode_X", -1));
         var savedModeY = Number(controlConfig.value("btnMode_Y", -1));
-        var modeX = savedModeX >= 0 ? Math.max(0, Math.min(snapGrid(savedModeX), root.width - gridSize)) : defaultModeX;
+        var modeX = savedModeX >= 0 ? Math.max(0, Math.min(snapGrid(savedModeX), canvas.width - gridSize)) : defaultModeX;
         var modeY = savedModeY >= reservedTopHeight
-            ? Math.max(reservedTopHeight, Math.min(snapGrid(savedModeY), root.height - gridSize)) : defaultModeY;
+            ? Math.max(reservedTopHeight, Math.min(snapGrid(savedModeY), canvas.height - gridSize)) : defaultModeY;
         var modeValid = savedModeX === modeX && savedModeY === modeY;
         btnMode.width = gridSize;
         btnMode.height = gridSize;
@@ -535,13 +548,13 @@ Window {
             // Normalize geometry saved by older 30px-grid builds onto the current 40px grid.
             var nx = Math.max(0, snapGrid(sx));
             var ny = Math.max(reservedTopHeight, snapGrid(sy));
-            nx = Math.min(nx, Math.floor((root.width - gridSize) / gridSize) * gridSize);
-            ny = Math.min(ny, Math.floor((root.height - gridSize) / gridSize) * gridSize);
-            var nw = clampSize(sw, gridSize, root.width - nx);
-            var nh = clampSize(sh, gridSize, root.height - ny);
+            nx = Math.min(nx, Math.floor((canvas.width - gridSize) / gridSize) * gridSize);
+            ny = Math.min(ny, Math.floor((canvas.height - gridSize) / gridSize) * gridSize);
+            var nw = clampSize(sw, gridSize, canvas.width - nx);
+            var nh = clampSize(sh, gridSize, canvas.height - ny);
             if (requiresSquare) {
                 var diameter = clampSize(Math.min(nw, nh), gridSize,
-                    Math.min(root.width - nx, root.height - ny));
+                    Math.min(canvas.width - nx, canvas.height - ny));
                 nw = diameter;
                 nh = diameter;
             }
@@ -582,31 +595,44 @@ Window {
     onHeightChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
 
     function updateGuides(control) {
-        var center = control.mapToItem(root.contentItem, control.width / 2, control.height / 2);
+        var center = control.mapToItem(canvas, control.width / 2, control.height / 2);
         guideX = center.x;
         guideY = center.y;
         guidesVisible = true;
     }
     function hideGuides() { guidesVisible = false; }
 
+    Item {
+        id: canvas
+        x: (root.width - width * scale) / 2
+        y: (root.height - height * scale) / 2
+        width: root.layoutWidth
+        height: root.layoutHeight
+        scale: root.layoutScale
+        transformOrigin: Item.TopLeft
+    }
+
     ButtonCodes { id: buttons }
 
     Rectangle {
+        parent: canvas
         visible: root.guidesVisible
-        x: root.guideX - 1; y: 0; width: 2; height: root.height
+        x: root.guideX - 1; y: 0; width: 2; height: canvas.height
         color: "#35c96f"; opacity: 0.9; z: 1000
     }
     Rectangle {
+        parent: canvas
         visible: root.guidesVisible
-        x: 0; y: root.guideY - 1; width: root.width; height: 2
+        x: 0; y: root.guideY - 1; width: canvas.width; height: 2
         color: "#35c96f"; opacity: 0.9; z: 1000
     }
 
     RectangularGamepadButton {
+        parent: canvas
         id: btnMode
         layoutReserved: true
-        x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
-        y: Number(controlConfig.value("btnMode_Y", -1)) >= root.reservedTopHeight ? Number(controlConfig.value("btnMode_Y", -1)) : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
+        x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) : Math.round((canvas.width - width) / (2 * root.gridSize)) * root.gridSize
+        y: Number(controlConfig.value("btnMode_Y", -1)) >= root.reservedTopHeight ? Number(controlConfig.value("btnMode_Y", -1)) : Math.max(root.reservedTopHeight, Math.floor((canvas.height * 0.15) / root.gridSize) * root.gridSize)
         width: 40; height: 40
         label: "Mode"
         mode: root.mode
@@ -629,9 +655,10 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: editorToolbar
         visible: root.mode === 1
-        x: 0; y: 0; width: root.width; height: root.reservedTopHeight
+        x: 0; y: 0; width: canvas.width; height: root.reservedTopHeight
         color: "#20242b"
         border.color: "#35c96f"
         z: 2000
@@ -713,6 +740,7 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: opacityMenu
         visible: root.mode === 1 && root.opacityMenuOpen
         x: 370; y: root.reservedTopHeight
@@ -745,6 +773,7 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: shapeMenu
         visible: root.mode === 1 && root.shapeMenuOpen
         x: 268; y: root.reservedTopHeight
@@ -779,6 +808,7 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: addMenu
         visible: root.mode === 1 && root.addMenuOpen
         x: 8; y: root.reservedTopHeight
@@ -814,6 +844,7 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: gamepadMenu
         visible: root.mode === 1 && root.gamepadMenuOpen
         x: 222; y: root.reservedTopHeight
@@ -846,6 +877,7 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: keyboardMenu
         visible: root.mode === 1 && root.keyboardMenuOpen
         x: 222; y: root.reservedTopHeight
@@ -878,6 +910,7 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: glyphMenu
         visible: root.mode === 1 && root.glyphMenuOpen
         x: 584; y: root.reservedTopHeight
@@ -915,6 +948,7 @@ Window {
     }
 
     Rectangle {
+        parent: canvas
         id: modifierMenu
         visible: root.mode === 1 && root.modifierMenuOpen
         x: 668; y: root.reservedTopHeight
