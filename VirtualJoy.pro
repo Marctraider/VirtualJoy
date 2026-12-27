@@ -6,11 +6,13 @@ TEMPLATE = app
 SOURCES += \
     main.cpp \
     virtualjoystick.cpp \
-    overlayinput.cpp \\n    controlconfig.cpp
+    overlayinput.cpp \
+    controlconfig.cpp
 
 HEADERS += \
     virtualjoystick.h \
-    overlayinput.h \\n    controlconfig.h
+    overlayinput.h \
+    controlconfig.h
 
 RESOURCES += \
     qml.qrc
