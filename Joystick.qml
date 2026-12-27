@@ -17,7 +17,8 @@ Item {
     property int mode: 0
     property var editorRoot
     property string settingsKey: ""
-    property string inputShape: "rect"
+    property string inputShape: "ellipse"
+    property string displayShape: "circle"
     property bool squareSettingsSize: false
     property bool resizing: false
     property real pressSceneX: 0
