@@ -94,7 +94,7 @@ Button {
                 if (roundButton.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
-                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 40, available);
+                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 30, available);
                     roundButton.editorRoot.tryResizeControl(roundButton, newSize, newSize);
                 } else {
                     roundButton.editorRoot.tryMoveControl(roundButton, roundButton.initialX + deltaX, roundButton.initialY + deltaY);
