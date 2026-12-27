@@ -94,12 +94,22 @@ Window {
         var changed = false;
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
-            var valid = item.width >= 10 && item.height >= 10
-                && item.x >= 0 && item.y >= 0
-                && item.x % 10 === 0 && item.y % 10 === 0
-                && item.width % 10 === 0 && item.height % 10 === 0
-                && item.x + item.width <= root.width
-                && item.y + item.height <= root.height;
+            var key = item.settingsKey;
+            if (!key)
+                continue;
+
+            // Read the existing flat QSettings entries; no new config format is needed.
+            var savedX = appSettings[key + "_X"];
+            var savedY = appSettings[key + "_Y"];
+            var savedWidth = appSettings[key + "_W"];
+            var savedHeight = item.squareSettingsSize ? savedWidth : appSettings[key + "_H"];
+
+            var valid = savedWidth >= 10 && savedHeight >= 10
+                && savedX >= 0 && savedY >= 0
+                && savedX % 10 === 0 && savedY % 10 === 0
+                && savedWidth % 10 === 0 && savedHeight % 10 === 0
+                && savedX + savedWidth <= root.width
+                && savedY + savedHeight <= root.height;
 
             if (!valid) {
                 item.x = centerX;
@@ -367,6 +377,8 @@ Window {
         // LEFT JOYSTICK
         Joystick {
             id: leftStick
+            settingsKey: "leftStick"
+            squareSettingsSize: true
             x: appSettings.leftStick_X || null
             y: appSettings.leftStick_Y || null
             width: appSettings.leftStick_W || null
@@ -379,6 +391,8 @@ Window {
         // RIGHT JOYSTICK
         Joystick {
             id: rightStick
+            settingsKey: "rightStick"
+            squareSettingsSize: true
             x: appSettings.rightStick_X || null
             y: appSettings.rightStick_Y || null
             width: appSettings.rightStick_W || null
@@ -391,6 +405,7 @@ Window {
         // BUTTONS (A, B, X, Y)
         RoundGamepadButton {
             id: btnA
+            settingsKey: "btnA"
             x: appSettings.btnA_X || null
             y: appSettings.btnA_Y || null
             width: appSettings.btnA_W || null
@@ -404,6 +419,7 @@ Window {
 
         RoundGamepadButton {
             id: btnB
+            settingsKey: "btnB"
             x: appSettings.btnB_X || null
             y: appSettings.btnB_Y || null
             width: appSettings.btnB_W || null
@@ -417,6 +433,7 @@ Window {
 
         RoundGamepadButton {
             id: btnX
+            settingsKey: "btnX"
             x: appSettings.btnX_X || null
             y: appSettings.btnX_Y || null
             width: appSettings.btnX_W || null
@@ -430,6 +447,7 @@ Window {
 
         RoundGamepadButton {
             id: btnY
+            settingsKey: "btnY"
             x: appSettings.btnY_X || null
             y: appSettings.btnY_Y || null
             width: appSettings.btnY_W || null
@@ -443,6 +461,7 @@ Window {
 
         RectangularGamepadButton {
             id: btnExit
+            settingsKey: "btnExit"
             x: appSettings.btnExit_X > 0 ? appSettings.btnExit_X : root.width - width - root.width * 0.01
             y: appSettings.btnExit_Y > 0 ? appSettings.btnExit_Y : root.height * 0.01
             width: appSettings.btnExit_W > 0 ? appSettings.btnExit_W : 160
@@ -454,6 +473,7 @@ Window {
         }
         RectangularGamepadButton {
             id: btnMode
+            settingsKey: "btnMode"
             x: appSettings.btnMode_X > 0 ? appSettings.btnMode_X : root.width * 0.01
             y: appSettings.btnMode_Y > 0 ? appSettings.btnMode_Y : root.height * 0.01
             width: appSettings.btnMode_W > 0 ? appSettings.btnMode_W : 160
@@ -466,6 +486,7 @@ Window {
         }
         RectangularGamepadButton {
             id: btnDpadUp
+            settingsKey: "btnDpadUp"
             x: appSettings.btnDpadUp_X || null
             y: appSettings.btnDpadUp_Y || null
             width: appSettings.btnDpadUp_W || null
@@ -478,6 +499,7 @@ Window {
         }
         RectangularGamepadButton {
             id: btnDpadDown
+            settingsKey: "btnDpadDown"
             x: appSettings.btnDpadDown_X || null
             y: appSettings.btnDpadDown_Y || null
             width: appSettings.btnDpadDown_W || null
@@ -490,6 +512,7 @@ Window {
         }
         RectangularGamepadButton {
             id: btnDpadRight
+            settingsKey: "btnDpadRight"
             x: appSettings.btnDpadRight_X || null
             y: appSettings.btnDpadRight_Y || null
             width: appSettings.btnDpadRight_W || null
@@ -502,6 +525,7 @@ Window {
         }
         RectangularGamepadButton {
             id: btnDpadLeft
+            settingsKey: "btnDpadLeft"
             x: appSettings.btnDpadLeft_X || null
             y: appSettings.btnDpadLeft_Y || null
             width: appSettings.btnDpadLeft_W || null
@@ -514,6 +538,7 @@ Window {
         }
         RectangularGamepadButton {
             id: btnStart
+            settingsKey: "btnStart"
             x: appSettings.btnStart_X || null
             y: appSettings.btnStart_Y || null
             width: appSettings.btnStart_W || null
@@ -526,6 +551,7 @@ Window {
         }
         RectangularGamepadButton {
             id: btnSelect
+            settingsKey: "btnSelect"
             x: appSettings.btnSelect_X || null
             y: appSettings.btnSelect_Y || null
             width: appSettings.btnSelect_W || null
@@ -538,6 +564,7 @@ Window {
         }
           RectangularGamepadButton {
             id: btnTL
+            settingsKey: "btnTL"
             x: appSettings.btnTL_X || null
             y: appSettings.btnTL_Y || null
             width: appSettings.btnTL_W || null
@@ -550,6 +577,7 @@ Window {
         }
           RectangularGamepadButton {
             id: btnTR
+            settingsKey: "btnTR"
             x: appSettings.btnTR_X || null
             y: appSettings.btnTR_Y || null
             width: appSettings.btnTR_W || null
@@ -562,6 +590,7 @@ Window {
         }
           RectangularGamepadButton {
             id: btnTL2
+            settingsKey: "btnTL2"
             x: appSettings.btnTL2_X || null
             y: appSettings.btnTL2_Y || null
             width: appSettings.btnTL2_W || null
@@ -574,6 +603,7 @@ Window {
         }
           RectangularGamepadButton {
             id: btnTR2
+            settingsKey: "btnTR2"
             x: appSettings.btnTR2_X || null
             y: appSettings.btnTR2_Y || null
             width: appSettings.btnTR2_W || null
