@@ -75,8 +75,18 @@ Window {
         updateInputRegion();
     }
 
-    readonly property int gridSize: 40
-    readonly property int reservedTopHeight: 40
+    // Persisted geometry stays in the original 800x480 design units.
+    // Scale individual QML dimensions to the Gamescope logical surface.
+    readonly property real uiScale: Math.min(width / 800, height / 480)
+    property real appliedUiScale: 1
+    readonly property real gridSize: 40 * uiScale
+    readonly property real reservedTopHeight: 40 * uiScale
+    function s(value) { return value * uiScale; }
+    function saveControlGeometry(control) {
+        controlConfig.saveGeometry(control.settingsKey,
+            Math.round(control.x / uiScale), Math.round(control.y / uiScale),
+            Math.round(control.width / uiScale), Math.round(control.height / uiScale));
+    }
 
     function updateInputRegion() {
         var rectangles = [];
@@ -214,7 +224,7 @@ Window {
         control.x = position.x;
         control.y = position.y;
         control.visible = true;
-        controlConfig.saveGeometry(control.settingsKey, control.x, control.y, control.width, control.height);
+        root.saveControlGeometry(control);
         return true;
     }
 
@@ -264,15 +274,15 @@ Window {
             return;
         if (shape !== "rect" && shape !== "circle") return;
         if (shape === "circle" && control.width !== control.height) {
-            controlConfig.setValue(control.settingsKey + "_RectW", control.width);
-            controlConfig.setValue(control.settingsKey + "_RectH", control.height);
+            controlConfig.setValue(control.settingsKey + "_RectW", Math.round(control.width / uiScale));
+            controlConfig.setValue(control.settingsKey + "_RectH", Math.round(control.height / uiScale));
             var diameter = Math.min(control.width, control.height);
             if (!isAreaFree(control, control.x, control.y, diameter, diameter)) return;
             control.width = diameter;
             control.height = diameter;
         } else if (shape === "rect" && control.displayShape === "circle") {
-            var savedWidth = Number(controlConfig.value(control.settingsKey + "_RectW", control.width));
-            var savedHeight = Number(controlConfig.value(control.settingsKey + "_RectH", control.height));
+            var savedWidth = Number(controlConfig.value(control.settingsKey + "_RectW", control.width / uiScale)) * uiScale;
+            var savedHeight = Number(controlConfig.value(control.settingsKey + "_RectH", control.height / uiScale)) * uiScale;
             if (isAreaFree(control, control.x, control.y, savedWidth, savedHeight)) {
                 control.width = savedWidth;
                 control.height = savedHeight;
@@ -281,7 +291,7 @@ Window {
         control.displayShape = shape;
         control.inputShape = shape === "circle" ? "ellipse" : "rect";
         controlConfig.setValue(control.settingsKey + "_Shape", shape);
-        controlConfig.saveGeometry(control.settingsKey, control.x, control.y, control.width, control.height);
+        root.saveControlGeometry(control);
         updateInputRegion();
     }
 
@@ -356,14 +366,14 @@ Window {
 
     function createControl(entry, isNew) {
         var dimensions = defaultDimensions(entry);
-        var width = entry.width >= gridSize ? entry.width : dimensions.width;
-        var height = entry.height >= gridSize ? entry.height : dimensions.height;
+        var width = entry.width >= 40 ? entry.width * uiScale : dimensions.width * uiScale;
+        var height = entry.height >= 40 ? entry.height * uiScale : dimensions.height * uiScale;
         if (entry.kind === "joystick" || entry.kind === "dpad" || entry.shape === "circle" || (!entry.shape && entry.kind === "round")) height = width;
         var props = {
             settingsKey: entry.id,
             label: controlLabel(entry),
-            x: entry.x >= 0 ? entry.x : 0,
-            y: entry.y >= reservedTopHeight ? entry.y : reservedTopHeight,
+            x: entry.x >= 0 ? entry.x * uiScale : 0,
+            y: entry.y >= 40 ? entry.y * uiScale : reservedTopHeight,
             width: width,
             height: height,
             mode: root.mode,
@@ -476,11 +486,11 @@ Window {
     }
 
     function savePosition() {
-        controlConfig.setValue("btnMode_X", btnMode.x);
-        controlConfig.setValue("btnMode_Y", btnMode.y);
+        controlConfig.setValue("btnMode_X", Math.round(btnMode.x / uiScale));
+        controlConfig.setValue("btnMode_Y", Math.round(btnMode.y / uiScale));
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
-            controlConfig.saveGeometry(item.settingsKey, item.x, item.y, item.width, item.height);
+            saveControlGeometry(item);
         }
     }
 
@@ -488,8 +498,8 @@ Window {
         if (geometryValidated || root.width < gridSize || root.height < gridSize) return;
         var defaultModeX = snapGrid((root.width - gridSize) / 2);
         var defaultModeY = Math.max(reservedTopHeight, Math.floor((root.height * 0.15) / gridSize) * gridSize);
-        var savedModeX = Number(controlConfig.value("btnMode_X", -1));
-        var savedModeY = Number(controlConfig.value("btnMode_Y", -1));
+        var savedModeX = Number(controlConfig.value("btnMode_X", -1)) * uiScale;
+        var savedModeY = Number(controlConfig.value("btnMode_Y", -1)) * uiScale;
         var modeX = savedModeX >= 0 ? Math.max(0, Math.min(snapGrid(savedModeX), root.width - gridSize)) : defaultModeX;
         var modeY = savedModeY >= reservedTopHeight
             ? Math.max(reservedTopHeight, Math.min(snapGrid(savedModeY), root.height - gridSize)) : defaultModeY;
@@ -526,7 +536,8 @@ Window {
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
             var entry = controlConfig.control(item.settingsKey);
-            var sx = Number(entry.x), sy = Number(entry.y), sw = Number(entry.width), sh = Number(entry.height);
+            var sx = Number(entry.x) * uiScale, sy = Number(entry.y) * uiScale;
+            var sw = Number(entry.width) * uiScale, sh = Number(entry.height) * uiScale;
             var requiresSquare = entry.kind === "joystick" || entry.kind === "dpad"
                 || entry.shape === "circle" || (!entry.shape && entry.kind === "round");
 
@@ -578,6 +589,24 @@ Window {
 
     onWidthChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
     onHeightChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
+    onUiScaleChanged: {
+        if (appliedUiScale <= 0 || Math.abs(uiScale - appliedUiScale) < 0.0001) return;
+        var factor = uiScale / appliedUiScale;
+        btnMode.x *= factor;
+        btnMode.y *= factor;
+        btnMode.width *= factor;
+        btnMode.height *= factor;
+        for (var i = 0; i < registeredControls.length; ++i) {
+            var control = registeredControls[i];
+            control.x *= factor;
+            control.y *= factor;
+            control.width *= factor;
+            control.height *= factor;
+        }
+        appliedUiScale = uiScale;
+        if (selectedControl) updateGuides(selectedControl);
+        updateInputRegion();
+    }
 
     function updateGuides(control) {
         var center = control.mapToItem(root.contentItem, control.width / 2, control.height / 2);
@@ -603,9 +632,9 @@ Window {
     RectangularGamepadButton {
         id: btnMode
         layoutReserved: true
-        x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
-        y: Number(controlConfig.value("btnMode_Y", -1)) >= root.reservedTopHeight ? Number(controlConfig.value("btnMode_Y", -1)) : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
-        width: 40; height: 40
+        x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) * root.uiScale : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
+        y: Number(controlConfig.value("btnMode_Y", -1)) >= 40 ? Number(controlConfig.value("btnMode_Y", -1)) * root.uiScale : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
+        width: root.gridSize; height: root.gridSize
         label: "Mode"
         mode: root.mode
         editorRoot: root
@@ -629,14 +658,14 @@ Window {
     Rectangle {
         id: editorToolbar
         visible: root.mode === 1
-        x: 0; y: 0; width: root.width; height: root.reservedTopHeight
+        x: root.s(0); y: root.s(0); width: root.width; height: root.reservedTopHeight
         color: "#20242b"
         border.color: "#35c96f"
         z: 2000
 
         Button {
             id: addButton
-            x: 8; y: 3; width: 112; height: 34
+            x: root.s(8); y: root.s(3); width: root.s(112); height: root.s(34)
             text: "Add element"
             onClicked: {
                 root.shapeMenuOpen = false;
@@ -650,13 +679,13 @@ Window {
             }
         }
         Button {
-            x: 128; y: 3; width: 132; height: 34
+            x: root.s(128); y: root.s(3); width: root.s(132); height: root.s(34)
             text: "Remove element"
             enabled: root.selectedControl !== null
             onClicked: root.removeSelectedControl()
         }
         Button {
-            x: 268; y: 3; width: 92; height: 34
+            x: root.s(268); y: root.s(3); width: root.s(92); height: root.s(34)
             text: "Shape"
             enabled: root.selectedControl !== null
                 && root.selectedControl.controlType !== "leftStick"
@@ -669,7 +698,7 @@ Window {
             }
         }
         Button {
-            x: 370; y: 3; width: 96; height: 34
+            x: root.s(370); y: root.s(3); width: root.s(96); height: root.s(34)
             text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
             onClicked: {
                 root.addMenuOpen = false;
@@ -678,7 +707,7 @@ Window {
             }
         }
         Button {
-            x: 584; y: 3; width: 76; height: 34
+            x: root.s(584); y: root.s(3); width: root.s(76); height: root.s(34)
             text: "Glyph"
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
             onClicked: {
@@ -688,7 +717,7 @@ Window {
             }
         }
         Button {
-            x: 668; y: 3; width: 104; height: 34
+            x: root.s(668); y: root.s(3); width: root.s(104); height: root.s(34)
             text: "Modifiers"
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
             onClicked: {
@@ -700,21 +729,21 @@ Window {
         }
         Text {
             anchors.left: parent.left
-            anchors.leftMargin: 780
+            anchors.leftMargin: root.s(780)
             anchors.right: parent.right
-            anchors.rightMargin: 8
+            anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
-            font.pixelSize: 13
+            font.pixelSize: root.s(13)
         }
     }
 
     Rectangle {
         id: opacityMenu
         visible: root.mode === 1 && root.opacityMenuOpen
-        x: 370; y: root.reservedTopHeight
-        width: 250; height: 76
+        x: root.s(370); y: root.reservedTopHeight
+        width: root.s(250); height: root.s(76)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2200
@@ -722,11 +751,11 @@ Window {
         Column {
             anchors.fill: parent
             anchors.margins: 10
-            spacing: 4
+            spacing: root.s(4)
             Text {
                 text: "Overlay visibility (10–100%)"
                 color: "#d8dee9"
-                font.pixelSize: 12
+                font.pixelSize: root.s(12)
             }
             Slider {
                 width: parent.width
@@ -745,8 +774,8 @@ Window {
     Rectangle {
         id: shapeMenu
         visible: root.mode === 1 && root.shapeMenuOpen
-        x: 268; y: root.reservedTopHeight
-        width: 150; height: 86
+        x: root.s(268); y: root.reservedTopHeight
+        width: root.s(150); height: root.s(86)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2200
@@ -754,10 +783,10 @@ Window {
         Column {
             anchors.fill: parent
             anchors.margins: 6
-            spacing: 4
+            spacing: root.s(4)
             Button {
                 width: parent.width
-                height: 34
+                height: root.s(34)
                 text: "Circular"
                 onClicked: {
                     root.setSelectedShape("circle");
@@ -766,7 +795,7 @@ Window {
             }
             Button {
                 width: parent.width
-                height: 34
+                height: root.s(34)
                 text: "Square"
                 onClicked: {
                     root.setSelectedShape("rect");
@@ -779,8 +808,8 @@ Window {
     Rectangle {
         id: addMenu
         visible: root.mode === 1 && root.addMenuOpen
-        x: 8; y: root.reservedTopHeight
-        width: 210; height: 82
+        x: root.s(8); y: root.reservedTopHeight
+        width: root.s(210); height: root.s(82)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2100
@@ -789,10 +818,10 @@ Window {
         Column {
             anchors.fill: parent
             anchors.margins: 6
-            spacing: 4
+            spacing: root.s(4)
             Button {
                 width: parent.width
-                height: 32
+                height: root.s(32)
                 text: "Gamepad  ›"
                 onClicked: {
                     root.keyboardMenuOpen = false;
@@ -801,7 +830,7 @@ Window {
             }
             Button {
                 width: parent.width
-                height: 32
+                height: root.s(32)
                 text: "Keyboard  ›"
                 onClicked: {
                     root.gamepadMenuOpen = false;
@@ -814,8 +843,8 @@ Window {
     Rectangle {
         id: gamepadMenu
         visible: root.mode === 1 && root.gamepadMenuOpen
-        x: 222; y: root.reservedTopHeight
-        width: 230; height: Math.min(420, gamepadColumn.implicitHeight + 12)
+        x: root.s(222); y: root.reservedTopHeight
+        width: root.s(230); height: Math.min(root.s(420), gamepadColumn.implicitHeight + root.s(12))
         color: "#20242b"
         border.color: "#35c96f"
         z: 2101
@@ -829,12 +858,12 @@ Window {
             Column {
                 id: gamepadColumn
                 width: parent.width
-                spacing: 2
+                spacing: root.s(2)
                 Repeater {
                     model: controlConfig.availableTypes()
                     delegate: Button {
                         width: gamepadColumn.width
-                        height: 34
+                        height: root.s(34)
                         text: modelData.label
                         onClicked: root.addControl(modelData.id)
                     }
@@ -846,8 +875,8 @@ Window {
     Rectangle {
         id: keyboardMenu
         visible: root.mode === 1 && root.keyboardMenuOpen
-        x: 222; y: root.reservedTopHeight
-        width: 230; height: Math.min(420, keyboardColumn.implicitHeight + 12)
+        x: root.s(222); y: root.reservedTopHeight
+        width: root.s(230); height: Math.min(root.s(420), keyboardColumn.implicitHeight + root.s(12))
         color: "#20242b"
         border.color: "#35c96f"
         z: 2102
@@ -861,12 +890,12 @@ Window {
             Column {
                 id: keyboardColumn
                 width: parent.width
-                spacing: 2
+                spacing: root.s(2)
                 Repeater {
                     model: root.keyboardChoices
                     delegate: Button {
                         width: keyboardColumn.width
-                        height: 32
+                        height: root.s(32)
                         text: modelData
                         onClicked: root.addKeyboardControl(modelData)
                     }
@@ -878,34 +907,34 @@ Window {
     Rectangle {
         id: glyphMenu
         visible: root.mode === 1 && root.glyphMenuOpen
-        x: 584; y: root.reservedTopHeight
-        width: 280; height: 250
+        x: root.s(584); y: root.reservedTopHeight
+        width: root.s(280); height: root.s(250)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2202
         Column {
             anchors.fill: parent
             anchors.margins: 8
-            spacing: 6
-            Text { text: "Choose display glyph"; color: "#d8dee9"; font.pixelSize: 12 }
+            spacing: root.s(6)
+            Text { text: "Choose display glyph"; color: "#d8dee9"; font.pixelSize: root.s(12) }
             GridView {
                 id: glyphGrid
                 width: parent.width
-                height: 180
-                cellWidth: 44
-                cellHeight: 44
+                height: root.s(180)
+                cellWidth: root.s(44)
+                cellHeight: root.s(44)
                 clip: true
                 model: root.glyphChoices
                 delegate: Button {
-                    width: 40; height: 40
+                    width: root.s(40); height: root.s(40)
                     text: modelData.symbol
-                    font.pixelSize: 22
+                    font.pixelSize: root.s(22)
                     onClicked: root.setSelectedGlyph(modelData.symbol)
                 }
             }
             Button {
                 width: parent.width
-                height: 30
+                height: root.s(30)
                 text: "Use text label"
                 onClicked: root.setSelectedGlyph("")
             }
@@ -915,25 +944,25 @@ Window {
     Rectangle {
         id: modifierMenu
         visible: root.mode === 1 && root.modifierMenuOpen
-        x: 668; y: root.reservedTopHeight
-        width: 190; height: 310
+        x: root.s(668); y: root.reservedTopHeight
+        width: root.s(190); height: root.s(310)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2201
         Column {
             anchors.fill: parent
             anchors.margins: 6
-            spacing: 3
+            spacing: root.s(3)
             Text {
                 text: "Held modifiers"
                 color: "#d8dee9"
-                font.pixelSize: 12
+                font.pixelSize: root.s(12)
             }
             Repeater {
                 model: root.modifierChoices
                 delegate: Button {
                     width: parent.width
-                    height: 30
+                    height: root.s(30)
                     text: modelData.label
                     checkable: true
                     checked: root.selectedControl
@@ -944,7 +973,7 @@ Window {
             }
             Button {
                 width: parent.width
-                height: 30
+                height: root.s(30)
                 text: "Done"
                 onClicked: root.modifierMenuOpen = false
             }
@@ -980,5 +1009,8 @@ Window {
         }
     }
 
-    Component.onCompleted: loadControls()
+    Component.onCompleted: {
+        loadControls();
+        appliedUiScale = uiScale;
+    }
 }
