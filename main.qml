@@ -592,10 +592,12 @@ Window {
     onUiScaleChanged: {
         if (appliedUiScale <= 0 || Math.abs(uiScale - appliedUiScale) < 0.0001) return;
         var factor = uiScale / appliedUiScale;
-        btnMode.x *= factor;
-        btnMode.y *= factor;
-        btnMode.width *= factor;
-        btnMode.height *= factor;
+        if (geometryValidated) {
+            btnMode.x *= factor;
+            btnMode.y *= factor;
+            btnMode.width *= factor;
+            btnMode.height *= factor;
+        }
         for (var i = 0; i < registeredControls.length; ++i) {
             var control = registeredControls[i];
             control.x *= factor;
