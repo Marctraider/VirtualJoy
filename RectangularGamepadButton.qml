@@ -43,7 +43,6 @@ Button {
         font.pixelSize: Math.max(1, Math.min(24, Math.min(rectangularButton.width, rectangularButton.height) * 0.55))
         fontSizeMode: Text.Fit
         minimumPixelSize: 1
-        maximumPixelSize: 24
         wrapMode: Text.NoWrap
         width: parent.width
         height: parent.height
