@@ -505,6 +505,7 @@ Window {
             enabled: root.selectedControl !== null
                 && root.selectedControl.controlType !== "leftStick"
                 && root.selectedControl.controlType !== "rightStick"
+                && root.selectedControl.controlType !== "dpad"
             onClicked: {
                 root.addMenuOpen = false;
                 root.shapeMenuOpen = !root.shapeMenuOpen;
