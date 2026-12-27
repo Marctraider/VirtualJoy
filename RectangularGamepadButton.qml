@@ -98,7 +98,7 @@ Button {
                     if (rectangularButton.displayShape === "circle") {
                         var circleDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var circleSize = rectangularButton.editorRoot.clampSize(
-                            rectangularButton.initialWidth + circleDelta, 30,
+                            rectangularButton.initialWidth + circleDelta, 40,
                             Math.min(rectangularButton.editorRoot.width - rectangularButton.x,
                                      rectangularButton.editorRoot.height - rectangularButton.y));
                         rectangularButton.editorRoot.tryResizeControl(rectangularButton, circleSize, circleSize);
