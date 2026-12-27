@@ -80,7 +80,7 @@ Button {
                 if (roundButton.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
-                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 10, available);
+                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 20, available);
                     roundButton.width = newSize;
                     roundButton.height = newSize;
                 } else {
