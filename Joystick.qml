@@ -8,6 +8,7 @@ Item {
     signal joystickMoved(real dx, real dy)
 
     property int mode: 0
+    property var editorRoot
     property bool resizing: false
     property real pressSceneX: 0
     property real pressSceneY: 0
@@ -51,6 +52,7 @@ Item {
                     stick.initialY = stick.y;
                     stick.initialSize = stick.width;
                     stick.resizing = tp.x >= stick.width - 30 && tp.y >= stick.height - 30;
+                    if (stick.editorRoot) stick.editorRoot.updateGuides(stick);
                 }
             }
 
@@ -79,13 +81,16 @@ Item {
                     var deltaX = tp.sceneX - stick.pressSceneX;
                     var deltaY = tp.sceneY - stick.pressSceneY;
                     if (stick.resizing) {
-                        var newSize = Math.max(80, stick.initialSize + Math.max(deltaX, deltaY));
+                        var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+                        var available = Math.min(stick.editorRoot.width - stick.x, stick.editorRoot.height - stick.y);
+                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 80, available);
                         stick.width = newSize;
                         stick.height = newSize;
                     } else {
-                        stick.x = stick.initialX + deltaX;
-                        stick.y = stick.initialY + deltaY;
+                        stick.x = stick.editorRoot.clampPosition(stick.initialX + deltaX, stick.width, stick.editorRoot.width);
+                        stick.y = stick.editorRoot.clampPosition(stick.initialY + deltaY, stick.height, stick.editorRoot.height);
                     }
+                    if (stick.editorRoot) stick.editorRoot.updateGuides(stick);
                 }
             }
 
@@ -96,6 +101,7 @@ Item {
                     stick.joystickMoved(0, 0);
                 }
                 stick.resizing = false;
+                if (stick.editorRoot) stick.editorRoot.hideGuides();
             }
         }
 
