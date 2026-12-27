@@ -314,6 +314,7 @@ Window {
             width: appSettings.rightStick_W || null
             height: appSettings.rightStick_W || null
             mode: root.mode
+            editorRoot: root
             onJoystickMoved: joystick.moveAxisRXY(dx, dy)
         }
 
