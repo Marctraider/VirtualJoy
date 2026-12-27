@@ -140,7 +140,10 @@ Window {
     }
 
     function selectControl(control) {
+        if (!control || control.layoutReserved) return;
+        if (selectedControl) selectedControl.isSelected = false;
         selectedControl = control;
+        selectedControl.isSelected = true;
     }
 
     function defaultDimensions(entry) {
@@ -176,7 +179,11 @@ Window {
             width: width,
             height: height,
             mode: root.mode,
-            editorRoot: root
+            editorRoot: root,
+            controlType: entry.type,
+            controlAction: entry.action,
+            isSelected: false,
+            squareSettingsSize: entry.kind === "joystick"
         };
         var component = entry.kind === "joystick" ? joystickComponent
                      : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
@@ -187,7 +194,7 @@ Window {
         }
         control.controlType = entry.type;
         control.controlAction = entry.action;
-        control.controlSelected = false;
+        control.isSelected = false;
         control.controlSelected.connect(function() { root.selectControl(control); });
         if (entry.kind === "joystick") {
             control.joystickMoved.connect(function(dx, dy) {
@@ -224,7 +231,7 @@ Window {
             console.warn("No free space for new control:", typeId);
             return;
         }
-        selectedControl = created;
+        selectControl(created);
         savePosition();
     }
 
@@ -232,6 +239,7 @@ Window {
         if (!selectedControl) return;
         var control = selectedControl;
         var id = control.settingsKey;
+        if (control.isSelected) control.isSelected = false;
         selectedControl = null;
         unregisterControl(control);
         controlConfig.removeControl(id);
