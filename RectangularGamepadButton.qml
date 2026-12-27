@@ -31,7 +31,7 @@ Button {
         id: body
         color: "transparent"
         opacity: 0.6
-        border.width: Math.min(4, Math.max(1, Math.min(rectangularButton.width, rectangularButton.height) / 10))
+        border.width: 2
         border.color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
     }
 
