@@ -22,6 +22,7 @@ Window {
     property bool gamepadMenuOpen: false
     property bool keyboardMenuOpen: false
     property bool modifierMenuOpen: false
+    property bool glyphMenuOpen: false
     readonly property var keyboardChoices: [
         "A","B","C","D","E","F","G","H","I","J","K","L","M",
         "N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
@@ -35,6 +36,16 @@ Window {
         "NumpadAdd","NumpadSubtract","NumpadMultiply","NumpadDivide","NumpadEnter","NumpadDecimal",
         "F13","F14","F15","F16","F17","F18","F19","F20","F21","F22","F23","F24",
         "LCtrl","RCtrl","LShift","RShift","LAlt","RAlt","LSuper","RSuper"
+    ]
+    readonly property var glyphChoices: [
+        { symbol: "⌘", name: "Command" }, { symbol: "⇧", name: "Shift" }, { symbol: "⌃", name: "Control" }, { symbol: "⌥", name: "Alt" },
+        { symbol: "⎋", name: "Escape" }, { symbol: "↵", name: "Enter" }, { symbol: "␣", name: "Space" }, { symbol: "⇥", name: "Tab" },
+        { symbol: "⌫", name: "Backspace" }, { symbol: "⌦", name: "Delete" }, { symbol: "⇱", name: "Home" }, { symbol: "⇲", name: "End" },
+        { symbol: "←", name: "Left" }, { symbol: "↑", name: "Up" }, { symbol: "→", name: "Right" }, { symbol: "↓", name: "Down" },
+        { symbol: "⏮", name: "Previous" }, { symbol: "▶", name: "Play" }, { symbol: "Ⅱ", name: "Pause" }, { symbol: "⏹", name: "Stop" },
+        { symbol: "⏭", name: "Next" }, { symbol: "🔊", name: "Volume" }, { symbol: "🔉", name: "Volume down" }, { symbol: "🔇", name: "Mute" },
+        { symbol: "＋", name: "Plus" }, { symbol: "－", name: "Minus" }, { symbol: "✓", name: "Confirm" }, { symbol: "✕", name: "Cancel" },
+        { symbol: "★", name: "Star" }, { symbol: "♥", name: "Heart" }, { symbol: "☰", name: "Menu" }, { symbol: "⚙", name: "Settings" }
     ]
     readonly property var modifierChoices: [
         { id: "LCtrl", label: "Left Ctrl" }, { id: "RCtrl", label: "Right Ctrl" },
@@ -58,6 +69,7 @@ Window {
             gamepadMenuOpen = false;
             keyboardMenuOpen = false;
             modifierMenuOpen = false;
+            glyphMenuOpen = false;
             hideGuides();
         }
         updateInputRegion();
@@ -106,6 +118,10 @@ Window {
         if (modifierMenu.visible) {
             var modifierPoint = modifierMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: modifierPoint.x, y: modifierPoint.y, width: modifierMenu.width, height: modifierMenu.height });
+        }
+        if (glyphMenu.visible) {
+            var glyphPoint = glyphMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: glyphPoint.x, y: glyphPoint.y, width: glyphMenu.width, height: glyphMenu.height });
         }
         overlayInput.setInteractiveRects(rectangles);
     }
@@ -269,12 +285,23 @@ Window {
         updateInputRegion();
     }
 
+    function keyboardPartLabel(key) {
+        var names = { "Escape": "Esc", "PageUp": "PgUp", "PageDown": "PgDn",
+            "LCtrl": "Ctrl", "RCtrl": "Ctrl", "LShift": "Shift", "RShift": "Shift",
+            "LAlt": "Alt", "RAlt": "Alt", "LSuper": "Super", "RSuper": "Super",
+            "Up": "↑", "Down": "↓", "Left": "←", "Right": "→" };
+        return names[key] || key;
+    }
+
+    function keyboardLabel(key, modifiers) {
+        var parts = (modifiers || []).map(function(item) { return keyboardPartLabel(item); });
+        parts.push(keyboardPartLabel(key || "?"));
+        return parts.join("\\n");
+    }
+
     function controlLabel(entry) {
-        if (entry.type === "keyboardKey") {
-            var parts = (entry.modifiers || []).slice(0);
-            parts.push(entry.key || "?");
-            return parts.join("+");
-        }
+        if (entry.type === "keyboardKey")
+            return keyboardLabel(entry.key, entry.modifiers || []);
         if (entry.action === "leftStick") return "L";
         if (entry.action === "rightStick") return "R";
         if (entry.action === "DPAD_UP") return "↑";
@@ -303,7 +330,14 @@ Window {
         else if (!enabled && index !== -1) next.splice(index, 1);
         selectedControl.keyboardModifiers = next;
         controlConfig.setValue(selectedControl.settingsKey + "_Modifiers", next);
-        selectedControl.label = next.concat([selectedControl.keyboardKey]).join("+");
+        selectedControl.label = keyboardLabel(selectedControl.keyboardKey, next);
+    }
+
+    function setSelectedGlyph(symbol) {
+        if (!selectedControl || selectedControl.controlType !== "keyboardKey") return;
+        selectedControl.glyph = symbol || "";
+        controlConfig.setValue(selectedControl.settingsKey + "_Glyph", selectedControl.glyph);
+        glyphMenuOpen = false;
     }
 
     function dispatchAction(action, pressed) {
@@ -338,6 +372,7 @@ Window {
             controlAction: entry.action,
             keyboardKey: entry.key || "",
             keyboardModifiers: entry.modifiers || [],
+            glyph: controlConfig.value(entry.id + "_Glyph", ""),
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
@@ -608,6 +643,7 @@ Window {
                 root.opacityMenuOpen = false;
                 root.shapeMenuOpen = false;
                 root.modifierMenuOpen = false;
+                root.glyphMenuOpen = false;
                 root.gamepadMenuOpen = false;
                 root.keyboardMenuOpen = false;
                 root.addMenuOpen = !root.addMenuOpen;
@@ -642,7 +678,17 @@ Window {
             }
         }
         Button {
-            x: 474; y: 3; width: 104; height: 34
+            x: 584; y: 3; width: 76; height: 34
+            text: "Glyph"
+            enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
+            onClicked: {
+                root.addMenuOpen = false;
+                root.modifierMenuOpen = false;
+                root.glyphMenuOpen = !root.glyphMenuOpen;
+            }
+        }
+        Button {
+            x: 668; y: 3; width: 104; height: 34
             text: "Modifiers"
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
             onClicked: {
@@ -654,7 +700,9 @@ Window {
         }
         Text {
             anchors.left: parent.left
-            anchors.leftMargin: 590
+            anchors.leftMargin: 780
+            anchors.right: parent.right
+            anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
@@ -828,9 +876,47 @@ Window {
     }
 
     Rectangle {
+        id: glyphMenu
+        visible: root.mode === 1 && root.glyphMenuOpen
+        x: 584; y: root.reservedTopHeight
+        width: 280; height: 250
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2202
+        Column {
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 6
+            Text { text: "Choose display glyph"; color: "#d8dee9"; font.pixelSize: 12 }
+            GridView {
+                id: glyphGrid
+                width: parent.width
+                height: 180
+                cellWidth: 44
+                cellHeight: 44
+                clip: true
+                model: root.glyphChoices
+                delegate: Button {
+                    x: 0; y: 0
+                    width: 40; height: 40
+                    text: modelData.symbol
+                    font.pixelSize: 22
+                    onClicked: root.setSelectedGlyph(modelData.symbol)
+                }
+            }
+            Button {
+                width: parent.width
+                height: 30
+                text: "Use text label"
+                onClicked: root.setSelectedGlyph("")
+            }
+        }
+    }
+
+    Rectangle {
         id: modifierMenu
         visible: root.mode === 1 && root.modifierMenuOpen
-        x: 474; y: root.reservedTopHeight
+        x: 668; y: root.reservedTopHeight
         width: 190; height: 310
         color: "#20242b"
         border.color: "#35c96f"
