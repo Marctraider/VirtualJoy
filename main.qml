@@ -91,6 +91,29 @@ Window {
             Math.floor((root.height - 10) / 10) * 10
         ));
 
+        // One-time clean layout: seed every currently registered control at screen centre.
+        // The marker prevents this reset from running again after the user arranges controls.
+        if (appSettings.initialLayoutVersion < 1) {
+            if (registeredControls.length === 0) {
+                geometryValidationTimer.restart();
+                return;
+            }
+
+            for (var resetIndex = 0; resetIndex < registeredControls.length; ++resetIndex) {
+                var resetItem = registeredControls[resetIndex];
+                resetItem.x = centerX;
+                resetItem.y = centerY;
+                resetItem.width = 10;
+                resetItem.height = 10;
+            }
+
+            savePosition();
+            appSettings.initialLayoutVersion = 1;
+            geometryValidated = true;
+            console.log("Initial clean touch layout created and saved.");
+            return;
+        }
+
         var changed = false;
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
@@ -160,6 +183,7 @@ Window {
     Settings {
         id: appSettings
         category: "uiPositions"
+        property int initialLayoutVersion: 0
         property int leftStick_X
         property int leftStick_Y
 
