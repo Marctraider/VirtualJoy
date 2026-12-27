@@ -20,6 +20,18 @@ Window {
     property var registeredControls: []
     property var selectedControl: null
 
+    onModeChanged: {
+        for (var i = 0; i < registeredControls.length; ++i)
+            registeredControls[i].mode = mode;
+        if (mode === 0) {
+            if (selectedControl) selectedControl.isSelected = false;
+            selectedControl = null;
+            addMenuOpen = false;
+            hideGuides();
+        }
+        updateInputRegion();
+    }
+
     readonly property int gridSize: 40
     readonly property int reservedTopHeight: 40
 
