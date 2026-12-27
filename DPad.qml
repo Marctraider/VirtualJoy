@@ -91,7 +91,7 @@ Item {
             ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
             ctx.fill();
 
-            ctx.lineWidth = Math.max(1, Math.min(2 * dpad.uiScale, Math.min(w, h) / 30));
+            ctx.lineWidth = Math.max(dpad.uiScale, Math.min(2 * dpad.uiScale, Math.min(w, h) / 30));
             ctx.strokeStyle = dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray";
             ctx.stroke();
         }
@@ -164,7 +164,7 @@ Item {
                 dpad.initialY = dpad.y;
                 dpad.initialSize = dpad.width;
                 dpad.resizing = tp.x >= dpad.width * 0.38
-                    && tp.y >= dpad.height - Math.min(24, dpad.height * 0.2);
+                    && tp.y >= dpad.height - Math.min(24 * dpad.uiScale, dpad.height * 0.2);
                 if (dpad.editorRoot) dpad.editorRoot.updateGuides(dpad);
             }
         }
