@@ -87,7 +87,7 @@ Item {
                     if (stick.resizing) {
                         var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var available = Math.min(stick.editorRoot.width - stick.x, stick.editorRoot.height - stick.y);
-                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 20, available);
+                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 50, available);
                         stick.width = newSize;
                         stick.height = newSize;
                     } else {
