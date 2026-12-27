@@ -196,24 +196,16 @@ Window {
     }
 
     function changeMode() {
-        //Changing between normal, move and resize modes
-        console.log(root.mode)
-        if(root.mode == 0) {
-            message.text = "Move mode"
-            message.color = "red"
+        if (root.mode === 0) {
             root.mode = 1;
-            console.log("Move mode")
-        } else if(root.mode == 1) {
-            root.mode = 2;
-            message.text = "Resize mode"
-            message.color = "blue"
-            console.log("Resize mode")
-            root.savePosition();
+            message.text = "EDIT MODE";
+            message.color = "#35c96f";
+            console.log("Edit mode");
         } else {
-            message.text = ""
-            root.mode = 0;
-            console.log("Normal mode")
             root.savePosition();
+            root.mode = 0;
+            message.text = "";
+            console.log("Running mode");
         }
     }
 
