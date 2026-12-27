@@ -78,8 +78,8 @@ Button {
                 roundButton.initialY = roundButton.y;
                 roundButton.initialWidth = roundButton.width;
                 roundButton.initialHeight = roundButton.height;
-                roundButton.resizing = tp.x >= roundButton.width - Math.min(30, roundButton.width * 0.35)
-                    && tp.y >= roundButton.height - Math.min(30, roundButton.height * 0.35);
+                roundButton.resizing = tp.x >= roundButton.width * 0.72
+                    && tp.y >= roundButton.height * 0.72;
                 if (roundButton.editorRoot) roundButton.editorRoot.updateGuides(roundButton);
             }
         }
@@ -122,14 +122,16 @@ Button {
 
     Rectangle {
         visible: roundButton.mode === 1
-        width: Math.min(20, Math.max(4, roundButton.width * 0.3))
-        height: Math.min(20, Math.max(4, roundButton.height * 0.3))
+        width: Math.min(14, Math.max(4, roundButton.width * 0.2))
+        height: Math.min(14, Math.max(4, roundButton.height * 0.2))
         radius: 3
         color: "#35c96f"
         border.color: "white"
         border.width: 1
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+        anchors.rightMargin: Math.max(4, roundButton.width * 0.08)
+        anchors.bottomMargin: Math.max(4, roundButton.height * 0.08)
         z: 2
     }
 }
