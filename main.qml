@@ -37,6 +37,8 @@ Window {
 
     function updateInputRegion() {
         var rectangles = [];
+        if (mode === 1)
+            rectangles.push({ x: 0, y: 0, width: root.width, height: root.height });
         var controls = registeredControls.slice(0);
         controls.push(btnMode);
         for (var i = 0; i < controls.length; ++i) {
@@ -46,8 +48,10 @@ Window {
             rectangles.push({ x: point.x, y: point.y, width: control.width, height: control.height,
                               shape: control.inputShape || "rect", inset: 2 });
         }
-        var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
-        rectangles.push({ x: barPoint.x, y: barPoint.y, width: editorToolbar.width, height: editorToolbar.height });
+        if (editorToolbar.visible) {
+            var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: barPoint.x, y: barPoint.y, width: editorToolbar.width, height: editorToolbar.height });
+        }
         if (addMenu.visible) {
             var menuPoint = addMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: menuPoint.x, y: menuPoint.y, width: addMenu.width, height: addMenu.height });
@@ -60,6 +64,15 @@ Window {
         repeat: true
         running: root.visible
         onTriggered: root.updateInputRegion()
+    }
+
+    // In edit mode, empty overlay space is interactive so it can clear selection.
+    // This MouseArea sits beneath controls and toolbar items.
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.mode === 1
+        z: -1
+        onClicked: root.clearSelection()
     }
 
     function registerControl(control) {
@@ -156,6 +169,12 @@ Window {
         if (selectedControl) selectedControl.isSelected = false;
         selectedControl = control;
         selectedControl.isSelected = true;
+    }
+
+    function clearSelection() {
+        if (selectedControl) selectedControl.isSelected = false;
+        selectedControl = null;
+        hideGuides();
     }
 
     function controlLabel(entry) {
