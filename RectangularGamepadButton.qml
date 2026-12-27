@@ -98,6 +98,14 @@ Button {
         }
     }
 
+    Component.onCompleted: {
+        if (editorRoot) editorRoot.registerControl(rectangularButton);
+    }
+
+    Component.onDestruction: {
+        if (editorRoot) editorRoot.unregisterControl(rectangularButton);
+    }
+
     Rectangle {
         visible: rectangularButton.mode === 1
         width: 20
