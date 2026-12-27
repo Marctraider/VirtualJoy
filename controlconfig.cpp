@@ -87,9 +87,10 @@ QVariantMap ControlConfig::control(const QString &id) const
     result.insert(QStringLiteral("id"), id);
     const int x = m_settings.value(id + QStringLiteral("_X"), -1).toInt();
     const int y = m_settings.value(id + QStringLiteral("_Y"), -1).toInt();
-    const int width = m_settings.value(id + QStringLiteral("_W"), 40).toInt();
+    const int width = m_settings.value(id + QStringLiteral("_W"), 0).toInt();
     const int height = typeId == QStringLiteral("leftStick") || typeId == QStringLiteral("rightStick")
-            ? width : m_settings.value(id + QStringLiteral("_H"), 40).toInt();
+            ? width : m_settings.value(id + QStringLiteral("_H"), 0).toInt();
+    result.insert(QStringLiteral("type"), typeId);
     result.insert(QStringLiteral("x"), x);
     result.insert(QStringLiteral("y"), y);
     result.insert(QStringLiteral("width"), width);
@@ -125,8 +126,8 @@ QString ControlConfig::addControl(const QString &typeId)
     m_settings.setValue(id + QStringLiteral("_Type"), typeId);
     m_settings.setValue(id + QStringLiteral("_X"), -1);
     m_settings.setValue(id + QStringLiteral("_Y"), -1);
-    m_settings.setValue(id + QStringLiteral("_W"), 40);
-    m_settings.setValue(id + QStringLiteral("_H"), 40);
+    m_settings.setValue(id + QStringLiteral("_W"), 0);
+    m_settings.setValue(id + QStringLiteral("_H"), 0);
     m_settings.sync();
     return id;
 }
@@ -136,8 +137,12 @@ void ControlConfig::removeControl(const QString &id)
     const QStringList keys = m_settings.allKeys();
     const QString prefix = id + QLatin1Char('_');
     for (const QString &key : keys) {
-        if (key.startsWith(prefix))
+        if (key.startsWith(prefix)) {
+            const QString remainder = key.mid(prefix.size());
+            if (!remainder.isEmpty() && remainder.at(0).isDigit())
+                continue;
             m_settings.remove(key);
+        }
     }
     m_settings.sync();
 }
