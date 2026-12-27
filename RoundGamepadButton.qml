@@ -7,6 +7,7 @@ Button {
 
     width: 80
     height: 80
+    clip: true
 
     signal buttonPressed()
     signal buttonReleased()
@@ -29,7 +30,7 @@ Button {
         opacity: 0.6
         radius: width / 2
         border.color: roundButton.mode === 1 ? "#35c96f" : "gray"
-        border.width: 4
+        border.width: Math.min(4, Math.max(1, Math.min(roundButton.width, roundButton.height) / 10))
     }
 
     contentItem: Text {
@@ -37,7 +38,7 @@ Button {
         text: "A"
         color: roundButton.mode === 1 ? "#35c96f" : "gray"
         font.bold: true
-        font.pixelSize: 24
+        font.pixelSize: Math.max(1, Math.min(24, Math.min(roundButton.width, roundButton.height) * 0.55))
         width: parent.width
         height: parent.height
         horizontalAlignment: Text.AlignHCenter
@@ -65,7 +66,8 @@ Button {
                 roundButton.initialY = roundButton.y;
                 roundButton.initialWidth = roundButton.width;
                 roundButton.initialHeight = roundButton.height;
-                roundButton.resizing = tp.x >= roundButton.width - 30 && tp.y >= roundButton.height - 30;
+                roundButton.resizing = tp.x >= roundButton.width - Math.min(30, roundButton.width * 0.35)
+                    && tp.y >= roundButton.height - Math.min(30, roundButton.height * 0.35);
                 if (roundButton.editorRoot) roundButton.editorRoot.updateGuides(roundButton);
             }
         }
@@ -78,7 +80,7 @@ Button {
                 if (roundButton.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
-                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 50, available);
+                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 10, available);
                     roundButton.width = newSize;
                     roundButton.height = newSize;
                 } else {
@@ -110,8 +112,8 @@ Button {
 
     Rectangle {
         visible: roundButton.mode === 1
-        width: 20
-        height: 20
+        width: Math.min(20, Math.max(4, roundButton.width * 0.3))
+        height: Math.min(20, Math.max(4, roundButton.height * 0.3))
         radius: 3
         color: "#35c96f"
         border.color: "white"
