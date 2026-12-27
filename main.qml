@@ -668,6 +668,8 @@ Window {
         z: 2000
 
         Button {
+
+            padding: root.s(4)
             id: addButton
             x: root.s(8); y: root.s(3); width: root.s(112); height: root.s(34)
             text: "Add element"
@@ -684,6 +686,7 @@ Window {
             }
         }
         Button {
+            padding: root.s(4)
             x: root.s(128); y: root.s(3); width: root.s(132); height: root.s(34)
             text: "Remove element"
             font.pixelSize: root.s(14)
@@ -691,6 +694,7 @@ Window {
             onClicked: root.removeSelectedControl()
         }
         Button {
+            padding: root.s(4)
             x: root.s(268); y: root.s(3); width: root.s(92); height: root.s(34)
             text: "Shape"
             font.pixelSize: root.s(14)
@@ -705,6 +709,7 @@ Window {
             }
         }
         Button {
+            padding: root.s(4)
             x: root.s(370); y: root.s(3); width: root.s(96); height: root.s(34)
             text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
             font.pixelSize: root.s(14)
@@ -715,6 +720,7 @@ Window {
             }
         }
         Button {
+            padding: root.s(4)
             x: root.s(584); y: root.s(3); width: root.s(76); height: root.s(34)
             text: "Glyph"
             font.pixelSize: root.s(14)
@@ -726,6 +732,7 @@ Window {
             }
         }
         Button {
+            padding: root.s(4)
             x: root.s(668); y: root.s(3); width: root.s(104); height: root.s(34)
             text: "Modifiers"
             font.pixelSize: root.s(14)
@@ -795,6 +802,7 @@ Window {
             anchors.margins: root.s(6)
             spacing: root.s(4)
             Button {
+                padding: root.s(4)
                 width: parent.width
                 height: root.s(34)
                 text: "Circular"
@@ -805,6 +813,7 @@ Window {
                 }
             }
             Button {
+                padding: root.s(4)
                 width: parent.width
                 height: root.s(34)
                 text: "Square"
@@ -829,9 +838,10 @@ Window {
 
         Column {
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: root.s(6)
             spacing: root.s(4)
             Button {
+                padding: root.s(4)
                 width: parent.width
                 height: root.s(32)
                 text: "Gamepad  ›"
@@ -842,6 +852,7 @@ Window {
                 }
             }
             Button {
+                padding: root.s(4)
                 width: parent.width
                 height: root.s(32)
                 text: "Keyboard  ›"
@@ -865,7 +876,7 @@ Window {
         clip: true
         Flickable {
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: root.s(6)
             contentWidth: width
             contentHeight: gamepadColumn.implicitHeight
             clip: true
@@ -898,7 +909,7 @@ Window {
         clip: true
         Flickable {
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: root.s(6)
             contentWidth: width
             contentHeight: keyboardColumn.implicitHeight
             clip: true
@@ -949,6 +960,7 @@ Window {
                 }
             }
             Button {
+                padding: root.s(4)
                 width: parent.width
                 height: root.s(30)
                 text: "Use text label"
@@ -968,7 +980,7 @@ Window {
         z: 2201
         Column {
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: root.s(6)
             spacing: root.s(3)
             Text {
                 text: "Held modifiers"
@@ -989,6 +1001,7 @@ Window {
                 }
             }
             Button {
+                padding: root.s(4)
                 width: parent.width
                 height: root.s(30)
                 text: "Done"
