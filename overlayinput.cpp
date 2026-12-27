@@ -51,10 +51,17 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
             continue;
 
         const QRect bounds(x + inset, y + inset, hitWidth, hitHeight);
-        if (shape.value(QStringLiteral("shape")).toString() == QStringLiteral("ellipse"))
+        const QString inputShape = shape.value(QStringLiteral("shape")).toString();
+        if (inputShape == QStringLiteral("ellipse")) {
             inputRegion += QRegion(bounds, QRegion::Ellipse);
-        else
+        } else if (inputShape == QStringLiteral("dpad")) {
+            const int armWidth = qMax(1, hitWidth / 3);
+            const int armHeight = qMax(1, hitHeight / 3);
+            inputRegion += QRegion(QRect(bounds.x() + (hitWidth - armWidth) / 2, bounds.y(), armWidth, hitHeight));
+            inputRegion += QRegion(QRect(bounds.x(), bounds.y() + (hitHeight - armHeight) / 2, hitWidth, armHeight));
+        } else {
             inputRegion += QRegion(bounds, QRegion::Rectangle);
+        }
     }
 
     if (m_window->mask() != inputRegion)
