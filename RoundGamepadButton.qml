@@ -19,6 +19,7 @@ Button {
 
     property int mode: 0
     property var editorRoot
+    property real uiScale: roundButton.editorRoot ? roundButton.editorRoot.uiScale : 1
     property string settingsKey: ""
     property string inputShape: "ellipse"
     property string displayShape: "circle"
@@ -37,7 +38,7 @@ Button {
         opacity: 0.6
         radius: roundButton.displayShape === "circle" ? Math.min(width, height) / 2 : 0
         border.color: roundButton.isSelected ? "#f5c542" : roundButton.mode === 1 ? "#35c96f" : "gray"
-        border.width: 2
+        border.width: 2 * roundButton.uiScale
     }
 
     contentItem: Item {
@@ -94,7 +95,7 @@ Button {
                 if (roundButton.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
-                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 40, available);
+                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, roundButton.editorRoot.gridSize, available);
                     roundButton.editorRoot.tryResizeControl(roundButton, newSize, newSize);
                 } else {
                     roundButton.editorRoot.tryMoveControl(roundButton, roundButton.initialX + deltaX, roundButton.initialY + deltaY);
@@ -124,16 +125,16 @@ Button {
 
     Rectangle {
         visible: roundButton.mode === 1
-        width: Math.min(14, Math.max(4, roundButton.width * 0.2))
-        height: Math.min(14, Math.max(4, roundButton.height * 0.2))
+        width: Math.min(14 * roundButton.uiScale, Math.max(4 * roundButton.uiScale, roundButton.width * 0.2))
+        height: Math.min(14 * roundButton.uiScale, Math.max(4 * roundButton.uiScale, roundButton.height * 0.2))
         radius: 3
         color: "#35c96f"
         border.color: "white"
-        border.width: 1
+        border.width: roundButton.uiScale
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.rightMargin: Math.max(4, roundButton.width * 0.08)
-        anchors.bottomMargin: Math.max(4, roundButton.height * 0.08)
+        anchors.rightMargin: Math.max(4 * roundButton.uiScale, roundButton.width * 0.08)
+        anchors.bottomMargin: Math.max(4 * roundButton.uiScale, roundButton.height * 0.08)
         z: 2
     }
 }
