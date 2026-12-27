@@ -97,16 +97,16 @@ Button {
         onTouchUpdated: {
             var tp = area.touchPoints[0];
             if (rectangularButton.mode === 1 && (tp.pressed || tp.updated)) {
-                var deltaX = tp.sceneX - rectangularButton.pressSceneX;
-                var deltaY = tp.sceneY - rectangularButton.pressSceneY;
+                var deltaX = (tp.sceneX - rectangularButton.pressSceneX) / rectangularButton.editorRoot.uiScale;
+                var deltaY = (tp.sceneY - rectangularButton.pressSceneY) / rectangularButton.editorRoot.uiScale;
                 if (Math.abs(deltaX) + Math.abs(deltaY) > 4) rectangularButton.editMoved = true;
                 if (rectangularButton.resizing) {
                     if (rectangularButton.displayShape === "circle") {
                         var circleDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var circleSize = rectangularButton.editorRoot.clampSize(
                             rectangularButton.initialWidth + circleDelta, 40,
-                            Math.min(rectangularButton.editorRoot.width - rectangularButton.x,
-                                     rectangularButton.editorRoot.height - rectangularButton.y));
+                            Math.min(rectangularButton.editorRoot.designWidth - rectangularButton.x,
+                                     rectangularButton.editorRoot.designHeight - rectangularButton.y));
                         rectangularButton.editorRoot.tryResizeControl(rectangularButton, circleSize, circleSize);
                     } else {
                         rectangularButton.editorRoot.tryResizeControl(
