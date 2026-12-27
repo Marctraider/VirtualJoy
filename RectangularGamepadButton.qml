@@ -3,7 +3,8 @@ import QtQuick.Controls 6.4
 
 Button {
     id: rectangularButton
-    property alias label: rectangularButtonLabel.text
+    property string label: "A"
+    property string glyph: ""
 
     width: 160
     height: 80
@@ -51,13 +52,13 @@ Button {
         id: rectangularButtonLabel
         anchors.fill: parent
         anchors.margins: 1
-        text: "A"
+        text: rectangularButton.glyph.length > 0 ? rectangularButton.glyph : rectangularButton.label
         color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
         font.bold: true
         font.pixelSize: Math.max(1, Math.min(24, Math.min(rectangularButton.width, rectangularButton.height) * 0.55))
         fontSizeMode: Text.Fit
         minimumPixelSize: 1
-        wrapMode: Text.NoWrap
+        wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
