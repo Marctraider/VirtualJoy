@@ -34,8 +34,8 @@ Window {
         updateInputRegion();
     }
 
-    readonly property int gridSize: 40
-    readonly property int reservedTopHeight: 40
+    readonly property int gridSize: 30
+    readonly property int reservedTopHeight: 30
 
     function updateInputRegion() {
         var rectangles = [];
@@ -403,8 +403,8 @@ Window {
                 continue;
             }
             var dims = defaultDimensions(entry);
-            item.width = sw >= gridSize && sw % gridSize === 0 ? sw : dims.width;
-            item.height = sh >= gridSize && sh % gridSize === 0 ? sh : dims.height;
+            item.width = clampSize(sw >= gridSize ? sw : dims.width, gridSize, root.width);
+            item.height = clampSize(sh >= gridSize ? sh : dims.height, gridSize, root.height);
             if (entry.kind === "joystick") item.height = item.width;
             var newPosition = findRandomFreePosition(item, accepted);
             if (newPosition) {
@@ -456,7 +456,7 @@ Window {
         layoutReserved: true
         x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
         y: Number(controlConfig.value("btnMode_Y", -1)) >= root.reservedTopHeight ? Number(controlConfig.value("btnMode_Y", -1)) : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
-        width: 40; height: 40
+        width: 30; height: 30
         label: "Mode"
         mode: root.mode
         editorRoot: root
