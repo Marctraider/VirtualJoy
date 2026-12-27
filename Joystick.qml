@@ -129,5 +129,10 @@ Item {
     Component.onCompleted: {
         knob.x = base.width / 2 - knob.width / 2;
         knob.y = base.height / 2 - knob.height / 2;
+        if (editorRoot) editorRoot.registerControl(stick);
+    }
+
+    Component.onDestruction: {
+        if (editorRoot) editorRoot.unregisterControl(stick);
     }
 }
