@@ -63,54 +63,86 @@ Item {
         setDirections(next);
     }
 
-    Rectangle {
-        x: (parent.width - width) / 2
-        y: 0
-        width: parent.width / 3
-        height: parent.height
-        color: "#555"
-        opacity: 0.72
-        border.width: 2
-        border.color: dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray"
-    }
-    Rectangle {
-        x: 0
-        y: (parent.height - height) / 2
-        width: parent.width
-        height: parent.height / 3
-        color: "#555"
-        opacity: 0.72
-        border.width: 2
-        border.color: dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray"
+    Canvas {
+        id: crossFace
+        anchors.fill: parent
+        onPaint: {
+            var ctx = getContext("2d");
+            var w = width;
+            var h = height;
+            var armX = w / 3;
+            var armY = h / 3;
+            ctx.clearRect(0, 0, w, h);
+            ctx.beginPath();
+            ctx.moveTo(armX, 0);
+            ctx.lineTo(2 * armX, 0);
+            ctx.lineTo(2 * armX, armY);
+            ctx.lineTo(w, armY);
+            ctx.lineTo(w, 2 * armY);
+            ctx.lineTo(2 * armX, 2 * armY);
+            ctx.lineTo(2 * armX, h);
+            ctx.lineTo(armX, h);
+            ctx.lineTo(armX, 2 * armY);
+            ctx.lineTo(0, 2 * armY);
+            ctx.lineTo(0, armY);
+            ctx.lineTo(armX, armY);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
+            ctx.fill();
+            ctx.lineWidth = Math.max(1, Math.min(2, Math.min(w, h) / 30));
+            ctx.strokeStyle = dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray";
+            ctx.stroke();
+        }
     }
 
+    onWidthChanged: crossFace.requestPaint()
+    onHeightChanged: crossFace.requestPaint()
+    onModeChanged: crossFace.requestPaint()
+    onIsSelectedChanged: crossFace.requestPaint()
+
     Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.035
+        width: parent.width * 0.32
+        height: parent.height * 0.32
+        x: (parent.width - width) / 2
+        y: parent.height * 0.01
         text: "▲"
         color: dpad.activeDirections.indexOf("up") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.19
+        font.pixelSize: parent.height * 0.22
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
     }
     Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.79
+        width: parent.width * 0.32
+        height: parent.height * 0.32
+        x: (parent.width - width) / 2
+        y: parent.height * 0.67
         text: "▼"
         color: dpad.activeDirections.indexOf("down") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.19
+        font.pixelSize: parent.height * 0.22
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
     }
     Text {
-        anchors.verticalCenter: parent.verticalCenter
-        x: parent.width * 0.035
+        width: parent.width * 0.32
+        height: parent.height * 0.32
+        x: parent.width * 0.01
+        y: (parent.height - height) / 2
         text: "◀"
         color: dpad.activeDirections.indexOf("left") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.19
+        font.pixelSize: parent.height * 0.22
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
     }
     Text {
-        anchors.verticalCenter: parent.verticalCenter
-        x: parent.width * 0.79
+        width: parent.width * 0.32
+        height: parent.height * 0.32
+        x: parent.width * 0.67
+        y: (parent.height - height) / 2
         text: "▶"
         color: dpad.activeDirections.indexOf("right") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.19
+        font.pixelSize: parent.height * 0.22
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
     }
 
     MultiPointTouchArea {
