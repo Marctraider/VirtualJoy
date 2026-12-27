@@ -49,6 +49,7 @@ Window {
     property real guideX: 0
     property real guideY: 0
     property bool guidesVisible: false
+    property bool geometryValidated: false
 
     function snapGrid(value) {
         return Math.round(value / 10) * 10;
@@ -63,6 +64,86 @@ Window {
     function clampSize(value, minimum, available) {
         var maximum = Math.floor(Math.max(minimum, available) / 10) * 10;
         return Math.max(minimum, Math.min(snapGrid(value), maximum));
+    }
+
+    function validateControlGeometry() {
+        if (geometryValidated || root.width < 10 || root.height < 10)
+            return;
+
+        var centerX = Math.max(0, Math.min(
+            snapGrid((root.width - 10) / 2),
+            Math.floor((root.width - 10) / 10) * 10
+        ));
+        var centerY = Math.max(0, Math.min(
+            snapGrid((root.height - 10) / 2),
+            Math.floor((root.height - 10) / 10) * 10
+        ));
+
+        var controls = [
+            { item: leftStick, savedWidth: appSettings.leftStick_W, savedHeight: appSettings.leftStick_W },
+            { item: rightStick, savedWidth: appSettings.rightStick_W, savedHeight: appSettings.rightStick_W },
+            { item: btnA, savedWidth: appSettings.btnA_W, savedHeight: appSettings.btnA_H },
+            { item: btnB, savedWidth: appSettings.btnB_W, savedHeight: appSettings.btnB_H },
+            { item: btnX, savedWidth: appSettings.btnX_W, savedHeight: appSettings.btnX_H },
+            { item: btnY, savedWidth: appSettings.btnY_W, savedHeight: appSettings.btnY_H },
+            { item: btnDpadUp, savedWidth: appSettings.btnDpadUp_W, savedHeight: appSettings.btnDpadUp_H },
+            { item: btnDpadDown, savedWidth: appSettings.btnDpadDown_W, savedHeight: appSettings.btnDpadDown_H },
+            { item: btnDpadLeft, savedWidth: appSettings.btnDpadLeft_W, savedHeight: appSettings.btnDpadLeft_H },
+            { item: btnDpadRight, savedWidth: appSettings.btnDpadRight_W, savedHeight: appSettings.btnDpadRight_H },
+            { item: btnStart, savedWidth: appSettings.btnStart_W, savedHeight: appSettings.btnStart_H },
+            { item: btnSelect, savedWidth: appSettings.btnSelect_W, savedHeight: appSettings.btnSelect_H },
+            { item: btnTL, savedWidth: appSettings.btnTL_W, savedHeight: appSettings.btnTL_H },
+            { item: btnTR, savedWidth: appSettings.btnTR_W, savedHeight: appSettings.btnTR_H },
+            { item: btnTL2, savedWidth: appSettings.btnTL2_W, savedHeight: appSettings.btnTL2_H },
+            { item: btnTR2, savedWidth: appSettings.btnTR2_W, savedHeight: appSettings.btnTR2_H },
+            { item: btnMode, savedWidth: appSettings.btnMode_W, savedHeight: appSettings.btnMode_H },
+            { item: btnExit, savedWidth: appSettings.btnExit_W, savedHeight: appSettings.btnExit_H }
+        ];
+
+        var changed = false;
+        for (var i = 0; i < controls.length; ++i) {
+            var entry = controls[i];
+            var item = entry.item;
+            var valid = entry.savedWidth >= 10 && entry.savedHeight >= 10
+                && item.width >= 10 && item.height >= 10
+                && item.x >= 0 && item.y >= 0
+                && item.x % 10 === 0 && item.y % 10 === 0
+                && item.width % 10 === 0 && item.height % 10 === 0
+                && item.x + item.width <= root.width
+                && item.y + item.height <= root.height;
+
+            if (!valid) {
+                item.x = centerX;
+                item.y = centerY;
+                item.width = 10;
+                item.height = 10;
+                console.log("Reset invalid control geometry:", item.objectName || item.toString());
+                changed = true;
+            }
+        }
+
+        geometryValidated = true;
+        if (changed) {
+            savePosition();
+            console.log("Invalid control geometry reset to the screen centre and saved.");
+        }
+    }
+
+    Timer {
+        id: geometryValidationTimer
+        interval: 500
+        repeat: false
+        running: root.visible && !root.geometryValidated
+        onTriggered: root.validateControlGeometry()
+    }
+
+    onWidthChanged: {
+        if (visible && !geometryValidated)
+            geometryValidationTimer.restart();
+    }
+    onHeightChanged: {
+        if (visible && !geometryValidated)
+            geometryValidationTimer.restart();
     }
 
     function updateGuides(control) {
