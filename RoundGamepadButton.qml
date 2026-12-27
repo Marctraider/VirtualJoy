@@ -11,6 +11,11 @@ Button {
 
     signal buttonPressed()
     signal buttonReleased()
+    signal controlSelected()
+
+    property string controlType: ""
+    property string controlAction: ""
+    property bool isSelected: false
 
     property int mode: 0
     property var editorRoot
@@ -29,7 +34,7 @@ Button {
         color: "transparent"
         opacity: 0.6
         radius: width / 2
-        border.color: roundButton.mode === 1 ? "#35c96f" : "gray"
+        border.color: roundButton.isSelected ? "#f5c542" : roundButton.mode === 1 ? "#35c96f" : "gray"
         border.width: 2
     }
 
@@ -63,6 +68,7 @@ Button {
                 body.color = "white";
                 body.opacity = 1;
             } else {
+                roundButton.controlSelected();
                 roundButton.pressSceneX = tp.sceneX;
                 roundButton.pressSceneY = tp.sceneY;
                 roundButton.initialX = roundButton.x;
