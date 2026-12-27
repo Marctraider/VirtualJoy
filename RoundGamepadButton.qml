@@ -89,11 +89,11 @@ Button {
         onTouchUpdated: {
             var tp = area.touchPoints[0];
             if (roundButton.mode === 1 && (tp.pressed || tp.updated)) {
-                var deltaX = (tp.sceneX - roundButton.pressSceneX) / roundButton.editorRoot.uiScale;
-                var deltaY = (tp.sceneY - roundButton.pressSceneY) / roundButton.editorRoot.uiScale;
+                var deltaX = tp.sceneX - roundButton.pressSceneX;
+                var deltaY = tp.sceneY - roundButton.pressSceneY;
                 if (roundButton.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
-                    var available = Math.min(roundButton.editorRoot.designWidth - roundButton.x, roundButton.editorRoot.designHeight - roundButton.y);
+                    var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
                     var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 40, available);
                     roundButton.editorRoot.tryResizeControl(roundButton, newSize, newSize);
                 } else {
