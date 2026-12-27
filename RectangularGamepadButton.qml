@@ -81,8 +81,8 @@ Button {
                 var deltaY = tp.sceneY - rectangularButton.pressSceneY;
                 if (Math.abs(deltaX) + Math.abs(deltaY) > 4) rectangularButton.editMoved = true;
                 if (rectangularButton.resizing) {
-                    rectangularButton.width = rectangularButton.editorRoot.clampSize(rectangularButton.initialWidth + deltaX, 10, rectangularButton.editorRoot.width - rectangularButton.x);
-                    rectangularButton.height = rectangularButton.editorRoot.clampSize(rectangularButton.initialHeight + deltaY, 10, rectangularButton.editorRoot.height - rectangularButton.y);
+                    rectangularButton.width = rectangularButton.editorRoot.clampSize(rectangularButton.initialWidth + deltaX, 20, rectangularButton.editorRoot.width - rectangularButton.x);
+                    rectangularButton.height = rectangularButton.editorRoot.clampSize(rectangularButton.initialHeight + deltaY, 20, rectangularButton.editorRoot.height - rectangularButton.y);
                 } else {
                     rectangularButton.x = rectangularButton.editorRoot.clampPosition(rectangularButton.initialX + deltaX, rectangularButton.width, rectangularButton.editorRoot.width);
                     rectangularButton.y = rectangularButton.editorRoot.clampPosition(rectangularButton.initialY + deltaY, rectangularButton.height, rectangularButton.editorRoot.height);
