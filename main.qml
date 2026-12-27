@@ -50,11 +50,10 @@ Window {
     }
 
     function registerControl(control) {
-        if (registeredControls.indexOf(control) === -1) {
+        if (control.layoutReserved)
+            return;
+        if (registeredControls.indexOf(control) === -1)
             registeredControls.push(control);
-            if (geometryValidated)
-                placeNewControl(control);
-        }
     }
 
     function unregisterControl(control) {
@@ -146,6 +145,17 @@ Window {
         selectedControl.isSelected = true;
     }
 
+    function controlLabel(entry) {
+        if (entry.action === "leftStick") return "L";
+        if (entry.action === "rightStick") return "R";
+        if (entry.action === "DPAD_UP") return "↑";
+        if (entry.action === "DPAD_DOWN") return "↓";
+        if (entry.action === "DPAD_LEFT") return "←";
+        if (entry.action === "DPAD_RIGHT") return "→";
+        if (entry.action === "quit") return "Exit";
+        return entry.action;
+    }
+
     function defaultDimensions(entry) {
         if (entry.kind === "joystick") return { width: 150, height: 150 };
         if (entry.kind === "round") return { width: 80, height: 80 };
@@ -173,7 +183,7 @@ Window {
         if (entry.kind === "joystick") height = width;
         var props = {
             settingsKey: entry.id,
-            label: entry.label === "Left joystick" ? "L" : entry.label === "Right joystick" ? "R" : entry.action === "quit" ? "Exit" : entry.label.replace(" button", ""),
+            label: controlLabel(entry),
             x: entry.x >= 0 ? entry.x : 0,
             y: entry.y >= reservedTopHeight ? entry.y : reservedTopHeight,
             width: width,
@@ -372,6 +382,7 @@ Window {
                 root.addMenuOpen = false;
                 root.savePosition();
                 root.mode = 0;
+                if (root.selectedControl) root.selectedControl.isSelected = false;
                 root.selectedControl = null;
             }
         }
