@@ -46,6 +46,35 @@ Window {
     }
 
     property int mode: 0
+    property real guideX: 0
+    property real guideY: 0
+    property bool guidesVisible: false
+
+    function snapGrid(value) {
+        return Math.round(value / 10) * 10;
+    }
+
+    function clampPosition(value, controlSize, screenSize) {
+        var maximum = Math.max(0, screenSize - controlSize);
+        var snapped = snapGrid(value);
+        return Math.max(0, Math.min(snapped, Math.floor(maximum / 10) * 10));
+    }
+
+    function clampSize(value, minimum, available) {
+        var maximum = Math.floor(Math.max(minimum, available) / 10) * 10;
+        return Math.max(minimum, Math.min(snapGrid(value), maximum));
+    }
+
+    function updateGuides(control) {
+        var center = control.mapToItem(root.contentItem, control.width / 2, control.height / 2);
+        guideX = center.x;
+        guideY = center.y;
+        guidesVisible = true;
+    }
+
+    function hideGuides() {
+        guidesVisible = false;
+    }
 
     // Define a Settings object
     Settings {
@@ -60,6 +89,15 @@ Window {
         property int rightStick_Y
 
         property int rightStick_W
+
+        property int btnMode_X
+        property int btnMode_Y
+        property int btnMode_W
+        property int btnMode_H
+        property int btnExit_X
+        property int btnExit_Y
+        property int btnExit_W
+        property int btnExit_H
 
         property int btnA_X
         property int btnB_X
@@ -132,6 +170,15 @@ Window {
         appSettings.rightStick_Y = rightStick.y;
 
         appSettings.rightStick_W = rightStick.width;
+
+        appSettings.btnMode_X = btnMode.x;
+        appSettings.btnMode_Y = btnMode.y;
+        appSettings.btnMode_W = btnMode.width;
+        appSettings.btnMode_H = btnMode.height;
+        appSettings.btnExit_X = btnExit.x;
+        appSettings.btnExit_Y = btnExit.y;
+        appSettings.btnExit_W = btnExit.width;
+        appSettings.btnExit_H = btnExit.height;
 
         appSettings.btnA_X = btnA.x
         appSettings.btnB_X = btnB.x
@@ -214,6 +261,28 @@ Window {
         id: buttons
     }
 
+    // Full-screen alignment guides shown while a control is being edited.
+    Rectangle {
+        visible: root.guidesVisible
+        x: root.guideX - 1
+        y: 0
+        width: 2
+        height: root.height
+        color: "#35c96f"
+        opacity: 0.9
+        z: 1000
+    }
+    Rectangle {
+        visible: root.guidesVisible
+        x: 0
+        y: root.guideY - 1
+        width: root.width
+        height: 2
+        color: "#35c96f"
+        opacity: 0.9
+        z: 1000
+    }
+
     // Message for showing current mode
     Text {
         id: message
@@ -233,6 +302,7 @@ Window {
             width: appSettings.leftStick_W || null
             height: appSettings.leftStick_W || null
             mode: root.mode
+            editorRoot: root
             onJoystickMoved: joystick.moveAxisXY(dx, dy)
         }
 
@@ -256,6 +326,7 @@ Window {
             height: appSettings.btnA_H || null
             label: "A"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_A, 1)
             onButtonReleased: joystick.button(buttons.btn_A, 0)
         }
@@ -268,6 +339,7 @@ Window {
             height: appSettings.btnB_H || null
             label: "B"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_B, 1)
             onButtonReleased: joystick.button(buttons.btn_B, 0)
         }
@@ -280,6 +352,7 @@ Window {
             height: appSettings.btnX_H || null
             label: "X"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_X, 1)
             onButtonReleased: joystick.button(buttons.btn_X, 0)
         }
@@ -292,26 +365,32 @@ Window {
             height: appSettings.btnY_H || null
             label: "Y"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_Y, 1)
             onButtonReleased: joystick.button(buttons.btn_Y, 0)
         }
 
         RectangularGamepadButton {
             id: btnExit
+            x: appSettings.btnExit_X > 0 ? appSettings.btnExit_X : root.width - width - root.width * 0.01
+            y: appSettings.btnExit_Y > 0 ? appSettings.btnExit_Y : root.height * 0.01
+            width: appSettings.btnExit_W > 0 ? appSettings.btnExit_W : 160
+            height: appSettings.btnExit_H > 0 ? appSettings.btnExit_H : 80
             label: "Exit"
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.topMargin: parent.height * 0.01
-            anchors.rightMargin: parent.width * 0.01
+            mode: root.mode
+            editorRoot: root
             onButtonPressed: Qt.quit()
         }
         RectangularGamepadButton {
             id: btnMode
+            x: appSettings.btnMode_X > 0 ? appSettings.btnMode_X : root.width * 0.01
+            y: appSettings.btnMode_Y > 0 ? appSettings.btnMode_Y : root.height * 0.01
+            width: appSettings.btnMode_W > 0 ? appSettings.btnMode_W : 160
+            height: appSettings.btnMode_H > 0 ? appSettings.btnMode_H : 80
             label: "Mode"
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.topMargin: parent.height * 0.01
-            anchors.leftMargin: parent.width * 0.01
+            mode: root.mode
+            editorRoot: root
+            editClickEnabled: true
             onButtonReleased: changeMode();
         }
         RectangularGamepadButton {
@@ -322,6 +401,7 @@ Window {
             height: appSettings.btnDpadUp_H || null
             label: "↑"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_DPAD_UP, 1)
             onButtonReleased: joystick.button(buttons.btn_DPAD_UP, 0)
         }
@@ -333,6 +413,7 @@ Window {
             height: appSettings.btnDpadDown_H || null
             label: "↓"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_DPAD_DOWN, 1)
             onButtonReleased: joystick.button(buttons.btn_DPAD_DOWN, 0)
         }
@@ -344,6 +425,7 @@ Window {
             height: appSettings.btnDpadRight_H || null
             label: "→"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_DPAD_RIGHT, 1)
             onButtonReleased: joystick.button(buttons.btn_DPAD_RIGHT, 0)
         }
@@ -355,6 +437,7 @@ Window {
             height: appSettings.btnDpadLeft_H || null
             label: "←"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_DPAD_LEFT, 1)
             onButtonReleased: joystick.button(buttons.btn_DPAD_LEFT, 0)
         }
@@ -366,6 +449,7 @@ Window {
             height: appSettings.btnStart_H || null
             label: "Start"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_START, 1)
             onButtonReleased: joystick.button(buttons.btn_START, 0)
         }
@@ -377,6 +461,7 @@ Window {
             height: appSettings.btnSelect_H || null
             label: "Select"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_SELECT, 1)
             onButtonReleased: joystick.button(buttons.btn_SELECT, 0)
         }
@@ -388,6 +473,7 @@ Window {
             height: appSettings.btnTL_H || null
             label: "TL"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_TL, 1)
             onButtonReleased: joystick.button(buttons.btn_TL, 0)
         }
@@ -399,6 +485,7 @@ Window {
             height: appSettings.btnTR_H || null
             label: "TR"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_TR, 1)
             onButtonReleased: joystick.button(buttons.btn_TR, 0)
         }
@@ -410,6 +497,7 @@ Window {
             height: appSettings.btnTL2_H || null
             label: "TL2"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_TL2, 1)
             onButtonReleased: joystick.button(buttons.btn_TL2, 0)
         }
@@ -421,6 +509,7 @@ Window {
             height: appSettings.btnTR2_H || null
             label: "TR2"
             mode: root.mode
+            editorRoot: root
             onButtonPressed: joystick.button(buttons.btn_TR2, 1)
             onButtonReleased: joystick.button(buttons.btn_TR2, 0)
         }
