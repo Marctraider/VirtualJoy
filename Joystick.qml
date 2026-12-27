@@ -4,6 +4,7 @@ Item {
     id: stick
     width: 150
     height: 150
+    clip: true
 
     signal joystickMoved(real dx, real dy)
 
@@ -24,7 +25,7 @@ Item {
         radius: width / 2
         color: "#555"
         opacity: 0.6
-        border.width: 3
+        border.width: Math.min(3, Math.max(1, Math.min(stick.width, stick.height) / 10))
         border.color: stick.mode === 1 ? "#35c96f" : "gray"
 
         Rectangle {
@@ -53,7 +54,8 @@ Item {
                     stick.initialX = stick.x;
                     stick.initialY = stick.y;
                     stick.initialSize = stick.width;
-                    stick.resizing = tp.x >= stick.width - 30 && tp.y >= stick.height - 30;
+                    stick.resizing = tp.x >= stick.width - Math.min(30, stick.width * 0.35)
+                        && tp.y >= stick.height - Math.min(30, stick.height * 0.35);
                     if (stick.editorRoot) stick.editorRoot.updateGuides(stick);
                 }
             }
@@ -85,7 +87,7 @@ Item {
                     if (stick.resizing) {
                         var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var available = Math.min(stick.editorRoot.width - stick.x, stick.editorRoot.height - stick.y);
-                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 80, available);
+                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 10, available);
                         stick.width = newSize;
                         stick.height = newSize;
                     } else {
@@ -109,8 +111,8 @@ Item {
 
         Rectangle {
             visible: stick.mode === 1
-            width: 20
-            height: 20
+            width: Math.min(20, Math.max(4, stick.width * 0.3))
+            height: Math.min(20, Math.max(4, stick.height * 0.3))
             radius: 3
             color: "#35c96f"
             border.color: "white"
