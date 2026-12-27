@@ -30,7 +30,8 @@ QVariantMap ControlConfig::typeDefinition(const QString &typeId) const
         {{QStringLiteral("id"), QStringLiteral("btnTR")}, {QStringLiteral("label"), QStringLiteral("TR")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("TR")}},
         {{QStringLiteral("id"), QStringLiteral("btnTL2")}, {QStringLiteral("label"), QStringLiteral("TL2")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("TL2")}},
         {{QStringLiteral("id"), QStringLiteral("btnTR2")}, {QStringLiteral("label"), QStringLiteral("TR2")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("TR2")}},
-        {{QStringLiteral("id"), QStringLiteral("btnExit")}, {QStringLiteral("label"), QStringLiteral("Exit")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("quit")}}
+        {{QStringLiteral("id"), QStringLiteral("btnExit")}, {QStringLiteral("label"), QStringLiteral("Exit")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("quit")}},
+        {{QStringLiteral("id"), QStringLiteral("keyboardKey")}, {QStringLiteral("label"), QStringLiteral("Keyboard key")}, {QStringLiteral("kind"), QStringLiteral("keyboard")}, {QStringLiteral("action"), QStringLiteral("keyboard")}}
     };
     for (const auto &definition : definitions) {
         if (definition.value(QStringLiteral("id")).toString() == typeId)
@@ -96,6 +97,12 @@ QVariantMap ControlConfig::control(const QString &id) const
     const int height = typeId == QStringLiteral("leftStick") || typeId == QStringLiteral("rightStick")
             ? width : m_settings.value(id + QStringLiteral("_H"), 0).toInt();
     result.insert(QStringLiteral("type"), typeId);
+    if (typeId == QStringLiteral("keyboardKey")) {
+        const QString key = m_settings.value(id + QStringLiteral("_Key"), QStringLiteral("?")).toString();
+        result.insert(QStringLiteral("key"), key);
+        result.insert(QStringLiteral("label"), key);
+        result.insert(QStringLiteral("modifiers"), m_settings.value(id + QStringLiteral("_Modifiers"), QStringList()).toStringList());
+    }
     const QString defaultShape = typeId == QStringLiteral("leftStick") || typeId == QStringLiteral("rightStick")
             || typeId == QStringLiteral("btnA") || typeId == QStringLiteral("btnB")
             || typeId == QStringLiteral("btnX") || typeId == QStringLiteral("btnY")
@@ -134,6 +141,26 @@ QString ControlConfig::addControl(const QString &typeId)
     while (m_settings.contains(id + QStringLiteral("_Type")))
         id = typeId + QLatin1Char('_') + QString::number(suffix++);
     m_settings.setValue(id + QStringLiteral("_Type"), typeId);
+    m_settings.setValue(id + QStringLiteral("_X"), -1);
+    m_settings.setValue(id + QStringLiteral("_Y"), -1);
+    m_settings.setValue(id + QStringLiteral("_W"), 0);
+    m_settings.setValue(id + QStringLiteral("_H"), 0);
+    m_settings.sync();
+    return id;
+}
+
+QString ControlConfig::addKeyboardControl(const QString &key)
+{
+    if (key.trimmed().isEmpty())
+        return {};
+    const QString baseId = QStringLiteral("key_") + key;
+    QString id = baseId;
+    int suffix = 2;
+    while (m_settings.contains(id + QStringLiteral("_Type")))
+        id = baseId + QLatin1Char('_') + QString::number(suffix++);
+    m_settings.setValue(id + QStringLiteral("_Type"), QStringLiteral("keyboardKey"));
+    m_settings.setValue(id + QStringLiteral("_Key"), key);
+    m_settings.setValue(id + QStringLiteral("_Modifiers"), QStringList());
     m_settings.setValue(id + QStringLiteral("_X"), -1);
     m_settings.setValue(id + QStringLiteral("_Y"), -1);
     m_settings.setValue(id + QStringLiteral("_W"), 0);
