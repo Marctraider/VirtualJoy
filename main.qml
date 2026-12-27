@@ -64,31 +64,31 @@ Window {
     }
 
     function snapGrid(value) {
-        return Math.round(value / 10) * 10;
+        return Math.round(value / 20) * 20;
     }
 
     function clampPosition(value, controlSize, screenSize) {
         var maximum = Math.max(0, screenSize - controlSize);
         var snapped = snapGrid(value);
-        return Math.max(0, Math.min(snapped, Math.floor(maximum / 10) * 10));
+        return Math.max(0, Math.min(snapped, Math.floor(maximum / 20) * 20));
     }
 
     function clampSize(value, minimum, available) {
-        var maximum = Math.floor(Math.max(minimum, available) / 10) * 10;
+        var maximum = Math.floor(Math.max(minimum, available) / 20) * 20;
         return Math.max(minimum, Math.min(snapGrid(value), maximum));
     }
 
     function validateControlGeometry() {
-        if (geometryValidated || root.width < 10 || root.height < 10)
+        if (geometryValidated || root.width < 20 || root.height < 20)
             return;
 
         var centerX = Math.max(0, Math.min(
-            snapGrid((root.width - 10) / 2),
-            Math.floor((root.width - 10) / 10) * 10
+            snapGrid((root.width - 20) / 2),
+            Math.floor((root.width - 20) / 20) * 20
         ));
         var centerY = Math.max(0, Math.min(
-            snapGrid((root.height - 10) / 2),
-            Math.floor((root.height - 10) / 10) * 10
+            snapGrid((root.height - 20) / 2),
+            Math.floor((root.height - 20) / 20) * 20
         ));
 
         // One-time clean layout: seed every currently registered control at screen centre.
@@ -103,8 +103,8 @@ Window {
                 var resetItem = registeredControls[resetIndex];
                 resetItem.x = centerX;
                 resetItem.y = centerY;
-                resetItem.width = 10;
-                resetItem.height = 10;
+                resetItem.width = 20;
+                resetItem.height = 20;
             }
 
             savePosition();
@@ -127,18 +127,18 @@ Window {
             var savedWidth = appSettings[key + "_W"];
             var savedHeight = item.squareSettingsSize ? savedWidth : appSettings[key + "_H"];
 
-            var valid = savedWidth >= 10 && savedHeight >= 10
+            var valid = savedWidth >= 20 && savedHeight >= 20
                 && savedX >= 0 && savedY >= 0
-                && savedX % 10 === 0 && savedY % 10 === 0
-                && savedWidth % 10 === 0 && savedHeight % 10 === 0
+                && savedX % 20 === 0 && savedY % 20 === 0
+                && savedWidth % 20 === 0 && savedHeight % 20 === 0
                 && savedX + savedWidth <= root.width
                 && savedY + savedHeight <= root.height;
 
             if (!valid) {
                 item.x = centerX;
                 item.y = centerY;
-                item.width = 10;
-                item.height = 10;
+                item.width = 20;
+                item.height = 20;
                 console.log("Reset invalid control geometry:", item.objectName || item.toString());
                 changed = true;
             }
