@@ -52,8 +52,8 @@ Window {
     property bool geometryValidated: false
     property var registeredControls: []
 
-    readonly property int gridSize: 50
-    readonly property int reservedTopHeight: 50
+    readonly property int gridSize: 40
+    readonly property int reservedTopHeight: 40
 
     function registerControl(control) {
         if (control.layoutReserved)
@@ -450,13 +450,10 @@ Window {
     function changeMode() {
         if (root.mode === 0) {
             root.mode = 1;
-            message.text = "EDIT MODE";
-            message.color = "#35c96f";
             console.log("Edit mode");
         } else {
             root.savePosition();
             root.mode = 0;
-            message.text = "";
             console.log("Running mode");
         }
     }
@@ -486,16 +483,6 @@ Window {
         color: "#35c96f"
         opacity: 0.9
         z: 1000
-    }
-
-    // Message for showing current mode
-    Text {
-        id: message
-        text: ""
-        font.pixelSize: 32
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: parent.top * 0.2
     }
 
 
