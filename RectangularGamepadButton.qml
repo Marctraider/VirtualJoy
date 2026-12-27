@@ -7,6 +7,7 @@ Button {
 
     width: 160
     height: 80
+    clip: true
 
     signal buttonPressed()
     signal buttonReleased()
@@ -29,7 +30,7 @@ Button {
         id: body
         color: "transparent"
         opacity: 0.6
-        border.width: 4
+        border.width: Math.min(4, Math.max(1, Math.min(rectangularButton.width, rectangularButton.height) / 10))
         border.color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
     }
 
@@ -38,7 +39,7 @@ Button {
         text: "A"
         color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
         font.bold: true
-        font.pixelSize: 24
+        font.pixelSize: Math.max(1, Math.min(24, Math.min(rectangularButton.width, rectangularButton.height) * 0.55))
         width: parent.width
         height: parent.height
         horizontalAlignment: Text.AlignHCenter
@@ -67,7 +68,8 @@ Button {
                 rectangularButton.initialY = rectangularButton.y;
                 rectangularButton.initialWidth = rectangularButton.width;
                 rectangularButton.initialHeight = rectangularButton.height;
-                rectangularButton.resizing = tp.x >= rectangularButton.width - 30 && tp.y >= rectangularButton.height - 30;
+                rectangularButton.resizing = tp.x >= rectangularButton.width - Math.min(30, rectangularButton.width * 0.35)
+                    && tp.y >= rectangularButton.height - Math.min(30, rectangularButton.height * 0.35);
                 if (rectangularButton.editorRoot) rectangularButton.editorRoot.updateGuides(rectangularButton);
             }
         }
@@ -79,8 +81,8 @@ Button {
                 var deltaY = tp.sceneY - rectangularButton.pressSceneY;
                 if (Math.abs(deltaX) + Math.abs(deltaY) > 4) rectangularButton.editMoved = true;
                 if (rectangularButton.resizing) {
-                    rectangularButton.width = rectangularButton.editorRoot.clampSize(rectangularButton.initialWidth + deltaX, 50, rectangularButton.editorRoot.width - rectangularButton.x);
-                    rectangularButton.height = rectangularButton.editorRoot.clampSize(rectangularButton.initialHeight + deltaY, 50, rectangularButton.editorRoot.height - rectangularButton.y);
+                    rectangularButton.width = rectangularButton.editorRoot.clampSize(rectangularButton.initialWidth + deltaX, 10, rectangularButton.editorRoot.width - rectangularButton.x);
+                    rectangularButton.height = rectangularButton.editorRoot.clampSize(rectangularButton.initialHeight + deltaY, 10, rectangularButton.editorRoot.height - rectangularButton.y);
                 } else {
                     rectangularButton.x = rectangularButton.editorRoot.clampPosition(rectangularButton.initialX + deltaX, rectangularButton.width, rectangularButton.editorRoot.width);
                     rectangularButton.y = rectangularButton.editorRoot.clampPosition(rectangularButton.initialY + deltaY, rectangularButton.height, rectangularButton.editorRoot.height);
@@ -110,8 +112,8 @@ Button {
 
     Rectangle {
         visible: rectangularButton.mode === 1
-        width: 20
-        height: 20
+        width: Math.min(20, Math.max(4, rectangularButton.width * 0.3))
+        height: Math.min(20, Math.max(4, rectangularButton.height * 0.3))
         radius: 3
         color: "#35c96f"
         border.color: "white"
