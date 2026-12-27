@@ -196,7 +196,7 @@ Item {
                 if (dpad.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(dpad.editorRoot.width - dpad.x, dpad.editorRoot.height - dpad.y);
-                    var newSize = dpad.editorRoot.clampSize(dpad.initialSize + sizeDelta, 30, available);
+                    var newSize = dpad.editorRoot.clampSize(dpad.initialSize + sizeDelta, 40, available);
                     dpad.editorRoot.tryResizeControl(dpad, newSize, newSize);
                 } else {
                     dpad.editorRoot.tryMoveControl(dpad, dpad.initialX + deltaX, dpad.initialY + deltaY);
