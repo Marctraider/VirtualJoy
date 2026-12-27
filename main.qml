@@ -296,7 +296,7 @@ Window {
     function keyboardLabel(key, modifiers) {
         var parts = (modifiers || []).map(function(item) { return keyboardPartLabel(item); });
         parts.push(keyboardPartLabel(key || "?"));
-        return parts.join("\\n");
+        return parts.join("\n");
     }
 
     function controlLabel(entry) {
@@ -897,7 +897,6 @@ Window {
                 clip: true
                 model: root.glyphChoices
                 delegate: Button {
-                    x: 0; y: 0
                     width: 40; height: 40
                     text: modelData.symbol
                     font.pixelSize: 22
