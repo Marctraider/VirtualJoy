@@ -183,10 +183,19 @@ Window {
             return;
         if (shape !== "rect" && shape !== "circle") return;
         if (shape === "circle" && control.width !== control.height) {
+            controlConfig.setValue(control.settingsKey + "_RectW", control.width);
+            controlConfig.setValue(control.settingsKey + "_RectH", control.height);
             var diameter = Math.min(control.width, control.height);
             if (!isAreaFree(control, control.x, control.y, diameter, diameter)) return;
             control.width = diameter;
             control.height = diameter;
+        } else if (shape === "rect" && control.displayShape === "circle") {
+            var savedWidth = Number(controlConfig.value(control.settingsKey + "_RectW", control.width));
+            var savedHeight = Number(controlConfig.value(control.settingsKey + "_RectH", control.height));
+            if (isAreaFree(control, control.x, control.y, savedWidth, savedHeight)) {
+                control.width = savedWidth;
+                control.height = savedHeight;
+            }
         }
         control.displayShape = shape;
         control.inputShape = shape === "circle" ? "ellipse" : "rect";
