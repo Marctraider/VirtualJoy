@@ -299,10 +299,6 @@ Window {
 
         property int rightStick_W
 
-        property int btnMode_X
-        property int btnMode_Y
-        property int btnMode_W
-        property int btnMode_H
         property int btnExit_X
         property int btnExit_Y
         property int btnExit_W
