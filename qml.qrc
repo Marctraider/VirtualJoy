@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>main.qml</file>
+        <file>DPad.qml</file>
         <file>Joystick.qml</file>
         <file>RoundGamepadButton.qml</file>
         <file>RectangularGamepadButton.qml</file>
