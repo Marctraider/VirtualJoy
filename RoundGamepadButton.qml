@@ -38,19 +38,22 @@ Button {
         border.width: 2
     }
 
-    contentItem: Text {
-        id: roundButtonLabel
-        text: "A"
-        color: roundButton.mode === 1 ? "#35c96f" : "gray"
-        font.bold: true
-        font.pixelSize: Math.max(1, Math.min(24, Math.min(roundButton.width, roundButton.height) * 0.55))
-        fontSizeMode: Text.Fit
-        minimumPixelSize: 1
-        wrapMode: Text.NoWrap
-        width: Math.max(0, parent.width - 2)
-        height: Math.max(0, parent.height - 2)
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+    contentItem: Item {
+        Text {
+            id: roundButtonLabel
+            anchors.centerIn: parent
+            width: Math.max(0, Math.min(parent.width, parent.height) * 0.70)
+            height: width
+            text: "A"
+            color: roundButton.mode === 1 ? "#35c96f" : "gray"
+            font.bold: true
+            font.pixelSize: Math.max(1, Math.min(24, Math.min(roundButton.width, roundButton.height) * 0.55))
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 1
+            wrapMode: Text.NoWrap
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
     }
 
     MultiPointTouchArea {
