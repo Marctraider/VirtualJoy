@@ -1,8 +1,6 @@
 import QtQuick 6.4
 import QtQuick.Controls 6.4
 import QtQuick.Window 6.4
-import Qt.labs.settings 1.0
-
 
 Window {
     id: root
@@ -10,34 +8,40 @@ Window {
     width: 800
     height: 480
     title: qsTr("VirtualJoy")
-    // completely transparent background
     flags: Qt.FramelessWindowHint
     color: "transparent"
 
+    property int mode: 0
+    property real guideX: 0
+    property real guideY: 0
+    property bool guidesVisible: false
+    property bool geometryValidated: false
+    property bool addMenuOpen: false
+    property var registeredControls: []
+    property var selectedControl: null
+
+    readonly property int gridSize: 40
+    readonly property int reservedTopHeight: 40
+
     function updateInputRegion() {
-        var controls = [
-            leftStick, rightStick,
-            btnA, btnB, btnX, btnY,
-            btnDpadUp, btnDpadDown, btnDpadLeft, btnDpadRight,
-            btnStart, btnSelect, btnTL, btnTR, btnTL2, btnTR2,
-            btnMode, btnExit
-        ];
         var rectangles = [];
+        var controls = registeredControls.slice(0);
+        controls.push(btnMode);
         for (var i = 0; i < controls.length; ++i) {
             var control = controls[i];
+            if (!control || !control.visible) continue;
             var point = control.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({
-                x: point.x,
-                y: point.y,
-                width: control.width,
-                height: control.height
-            });
+            rectangles.push({ x: point.x, y: point.y, width: control.width, height: control.height });
+        }
+        var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
+        rectangles.push({ x: barPoint.x, y: barPoint.y, width: editorToolbar.width, height: editorToolbar.height });
+        if (addMenu.visible) {
+            var menuPoint = addMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: menuPoint.x, y: menuPoint.y, width: addMenu.width, height: addMenu.height });
         }
         overlayInput.setInteractiveRects(rectangles);
     }
 
-    // Controls can be moved/resized in Edit mode. Refreshing
-    // the native input shape keeps click-through aligned with their geometry.
     Timer {
         interval: 100
         repeat: true
@@ -45,44 +49,20 @@ Window {
         onTriggered: root.updateInputRegion()
     }
 
-    property int mode: 0
-    property real guideX: 0
-    property real guideY: 0
-    property bool guidesVisible: false
-    property bool geometryValidated: false
-    property var registeredControls: []
-
-    readonly property int gridSize: 40
-    readonly property int reservedTopHeight: 40
-
     function registerControl(control) {
-        if (control.layoutReserved)
-            return;
         if (registeredControls.indexOf(control) === -1) {
             registeredControls.push(control);
-            // Controls created after startup use the same collision-free allocator.
             if (geometryValidated)
                 placeNewControl(control);
         }
-    }
-
-    function placeNewControl(control) {
-        var position = findRandomFreePosition(control, registeredControls);
-        if (!position) {
-            control.visible = false;
-            console.warn("No free placement available for new control:", control.settingsKey);
-            return false;
-        }
-        control.x = position.x;
-        control.y = position.y;
-        control.visible = true;
-        return true;
     }
 
     function unregisterControl(control) {
         var index = registeredControls.indexOf(control);
         if (index !== -1)
             registeredControls.splice(index, 1);
+        if (selectedControl === control)
+            selectedControl = null;
     }
 
     function snapGrid(value) {
@@ -95,27 +75,19 @@ Window {
     }
 
     function overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
-        return ax < bx + bw && ax + aw > bx
-            && ay < by + bh && ay + ah > by;
+        return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
     }
 
     function isAreaFree(control, x, y, width, height, occupiedControls) {
-        if (x < 0 || y < reservedTopHeight
-                || x + width > root.width || y + height > root.height)
+        if (x < 0 || y < reservedTopHeight || x + width > root.width || y + height > root.height)
             return false;
-
-        // The Mode button's exact rectangle is permanently reserved.
-        if (control !== btnMode && overlaps(x, y, width, height,
-                     btnMode.x, btnMode.y, btnMode.width, btnMode.height))
+        if (control !== btnMode && overlaps(x, y, width, height, btnMode.x, btnMode.y, btnMode.width, btnMode.height))
             return false;
-
         var occupied = occupiedControls || registeredControls;
         for (var i = 0; i < occupied.length; ++i) {
             var other = occupied[i];
-            if (other === control)
-                continue;
-            if (overlaps(x, y, width, height,
-                         other.x, other.y, other.width, other.height))
+            if (other === control) continue;
+            if (overlaps(x, y, width, height, other.x, other.y, other.width, other.height))
                 return false;
         }
         return true;
@@ -124,10 +96,7 @@ Window {
     function findRandomFreePosition(control, occupiedControls) {
         var maxX = Math.floor((root.width - control.width) / gridSize) * gridSize;
         var maxY = Math.floor((root.height - control.height) / gridSize) * gridSize;
-        if (maxX < 0 || maxY < reservedTopHeight)
-            return null;
-
-        // Reservoir sampling chooses uniformly from all currently free grid positions.
+        if (maxX < 0 || maxY < reservedTopHeight) return null;
         var chosen = null;
         var freeCount = 0;
         for (var y = reservedTopHeight; y <= maxY; y += gridSize) {
@@ -142,13 +111,20 @@ Window {
         return chosen;
     }
 
+    function placeNewControl(control) {
+        var position = findRandomFreePosition(control, registeredControls);
+        if (!position) return false;
+        control.x = position.x;
+        control.y = position.y;
+        control.visible = true;
+        controlConfig.saveGeometry(control.settingsKey, control.x, control.y, control.width, control.height);
+        return true;
+    }
+
     function tryMoveControl(control, requestedX, requestedY) {
-        var x = Math.max(0, Math.min(snapGrid(requestedX),
-            Math.floor((root.width - control.width) / gridSize) * gridSize));
-        var y = Math.max(reservedTopHeight, Math.min(snapGrid(requestedY),
-            Math.floor((root.height - control.height) / gridSize) * gridSize));
-        if (!isAreaFree(control, x, y, control.width, control.height))
-            return false;
+        var x = Math.max(0, Math.min(snapGrid(requestedX), Math.floor((root.width - control.width) / gridSize) * gridSize));
+        var y = Math.max(reservedTopHeight, Math.min(snapGrid(requestedY), Math.floor((root.height - control.height) / gridSize) * gridSize));
+        if (!isAreaFree(control, x, y, control.width, control.height)) return false;
         control.x = x;
         control.y = y;
         return true;
@@ -157,121 +133,186 @@ Window {
     function tryResizeControl(control, requestedWidth, requestedHeight) {
         var width = clampSize(requestedWidth, gridSize, root.width - control.x);
         var height = clampSize(requestedHeight, gridSize, root.height - control.y);
-        if (!isAreaFree(control, control.x, control.y, width, height))
-            return false;
+        if (!isAreaFree(control, control.x, control.y, width, height)) return false;
         control.width = width;
         control.height = height;
         return true;
     }
 
-    function validateControlGeometry() {
-        if (geometryValidated || root.width < gridSize || root.height < gridSize)
-            return;
+    function selectControl(control) {
+        selectedControl = control;
+    }
 
-        if (appSettings.initialLayoutVersion < 1 && registeredControls.length === 0) {
-            geometryValidationTimer.restart();
-            return;
-        }
+    function defaultDimensions(entry) {
+        if (entry.kind === "joystick") return { width: 150, height: 150 };
+        if (entry.kind === "round") return { width: 80, height: 80 };
+        return { width: 160, height: 80 };
+    }
 
-        var accepted = [];
-        var changed = false;
-
-        // Mode is fixed-size and has priority over every other control.
-        // Restore a missing/invalid saved position to its default 15% placement.
-        var defaultModeX = snapGrid((root.width - gridSize) / 2);
-        var defaultModeY = Math.max(reservedTopHeight,
-            Math.floor((root.height * 0.15) / gridSize) * gridSize);
-        var modeX = appSettings.btnMode_X;
-        var modeY = appSettings.btnMode_Y;
-        var modePositionValid = modeX >= 0 && modeY >= reservedTopHeight
-            && modeX % gridSize === 0 && modeY % gridSize === 0
-            && modeX + gridSize <= root.width
-            && modeY + gridSize <= root.height;
-        btnMode.width = gridSize;
-        btnMode.height = gridSize;
-        btnMode.x = modePositionValid ? modeX : defaultModeX;
-        btnMode.y = modePositionValid ? modeY : defaultModeY;
-        if (!modePositionValid)
-            changed = true;
-
-        // First launch: create a clean, non-overlapping layout on the usable grid.
-        if (appSettings.initialLayoutVersion < 1) {
-            for (var resetIndex = 0; resetIndex < registeredControls.length; ++resetIndex) {
-                var resetItem = registeredControls[resetIndex];
-                resetItem.width = gridSize;
-                resetItem.height = gridSize;
-                var resetPosition = findRandomFreePosition(resetItem, accepted);
-                if (resetPosition) {
-                    resetItem.x = resetPosition.x;
-                    resetItem.y = resetPosition.y;
-                    accepted.push(resetItem);
-                } else {
-                    resetItem.visible = false;
-                    console.warn("No free placement available for control:", resetItem.settingsKey);
-                }
-            }
-            savePosition();
-            appSettings.initialLayoutVersion = 1;
-            geometryValidated = true;
-            console.log("Initial non-overlapping touch layout created.");
+    function dispatchAction(action, pressed) {
+        if (action === "quit") {
+            if (pressed) Qt.quit();
             return;
         }
+        if (!pressed) {
+            var releaseCode = buttons["btn_" + action];
+            if (releaseCode !== undefined) joystick.button(releaseCode, 0);
+            return;
+        }
+        var code = buttons["btn_" + action];
+        if (code !== undefined) joystick.button(code, 1);
+    }
 
-        // Preserve valid saved placements. Relocate invalid, overlapping or reserved-zone
-        // placements into a randomly selected free grid position.
+    function createControl(entry, isNew) {
+        var dimensions = defaultDimensions(entry);
+        var width = entry.width >= gridSize ? entry.width : dimensions.width;
+        var height = entry.height >= gridSize ? entry.height : dimensions.height;
+        if (entry.kind === "joystick") height = width;
+        var props = {
+            settingsKey: entry.id,
+            label: entry.label === "Left joystick" ? "L" : entry.label === "Right joystick" ? "R" : entry.action === "quit" ? "Exit" : entry.label.replace(" button", ""),
+            x: entry.x >= 0 ? entry.x : 0,
+            y: entry.y >= reservedTopHeight ? entry.y : reservedTopHeight,
+            width: width,
+            height: height,
+            mode: root.mode,
+            editorRoot: root
+        };
+        var component = entry.kind === "joystick" ? joystickComponent
+                     : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
+        var control = component.createObject(root, props);
+        if (!control) {
+            console.error("Could not create control:", entry.id);
+            return null;
+        }
+        control.controlType = entry.type;
+        control.controlAction = entry.action;
+        control.controlSelected = false;
+        control.controlSelected.connect(function() { root.selectControl(control); });
+        if (entry.kind === "joystick") {
+            control.joystickMoved.connect(function(dx, dy) {
+                if (entry.action === "leftStick") joystick.moveAxisXY(dx, dy);
+                else joystick.moveAxisRXY(dx, dy);
+            });
+        } else {
+            control.buttonPressed.connect(function() { root.dispatchAction(entry.action, true); });
+            control.buttonReleased.connect(function() { root.dispatchAction(entry.action, false); });
+        }
+        if (isNew && geometryValidated && !placeNewControl(control)) {
+            controlConfig.removeControl(entry.id);
+            control.destroy();
+            return null;
+        }
+        return control;
+    }
+
+    function loadControls() {
+        var entries = controlConfig.controls();
+        for (var i = 0; i < entries.length; ++i)
+            createControl(entries[i], false);
+        geometryValidationTimer.restart();
+    }
+
+    function addControl(typeId) {
+        addMenuOpen = false;
+        var id = controlConfig.addControl(typeId);
+        if (!id) return;
+        var entry = controlConfig.control(id);
+        var created = createControl(entry, true);
+        if (!created) {
+            controlConfig.removeControl(id);
+            console.warn("No free space for new control:", typeId);
+            return;
+        }
+        selectedControl = created;
+        savePosition();
+    }
+
+    function removeSelectedControl() {
+        if (!selectedControl) return;
+        var control = selectedControl;
+        var id = control.settingsKey;
+        selectedControl = null;
+        unregisterControl(control);
+        controlConfig.removeControl(id);
+        control.destroy();
+        savePosition();
+    }
+
+    function savePosition() {
+        controlConfig.setValue("btnMode_X", btnMode.x);
+        controlConfig.setValue("btnMode_Y", btnMode.y);
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
-            var key = item.settingsKey;
-            if (!key)
-                continue;
+            controlConfig.saveGeometry(item.settingsKey, item.x, item.y, item.width, item.height);
+        }
+    }
 
-            var savedX = appSettings[key + "_X"];
-            var savedY = appSettings[key + "_Y"];
-            var savedWidth = appSettings[key + "_W"];
-            var savedHeight = item.squareSettingsSize ? savedWidth : appSettings[key + "_H"];
+    function validateControlGeometry() {
+        if (geometryValidated || root.width < gridSize || root.height < gridSize) return;
+        var defaultModeX = snapGrid((root.width - gridSize) / 2);
+        var defaultModeY = Math.max(reservedTopHeight, Math.floor((root.height * 0.15) / gridSize) * gridSize);
+        var modeX = Number(controlConfig.value("btnMode_X", -1));
+        var modeY = Number(controlConfig.value("btnMode_Y", -1));
+        var modeValid = modeX >= 0 && modeY >= reservedTopHeight && modeX % gridSize === 0 && modeY % gridSize === 0
+            && modeX + gridSize <= root.width && modeY + gridSize <= root.height;
+        btnMode.width = gridSize;
+        btnMode.height = gridSize;
+        btnMode.x = modeValid ? modeX : defaultModeX;
+        btnMode.y = modeValid ? modeY : defaultModeY;
 
-            var valid = savedWidth >= gridSize && savedHeight >= gridSize
-                && savedX >= 0 && savedY >= reservedTopHeight
-                && savedX % gridSize === 0 && savedY % gridSize === 0
-                && savedWidth % gridSize === 0 && savedHeight % gridSize === 0
-                && savedX + savedWidth <= root.width
-                && savedY + savedHeight <= root.height
-                && isAreaFree(item, savedX, savedY, savedWidth, savedHeight, accepted);
+        var accepted = [];
+        var changed = !modeValid;
+        var firstLayout = Number(controlConfig.value("initialLayoutVersion", 0)) < 1;
+        if (firstLayout) {
+            for (var r = 0; r < registeredControls.length; ++r) {
+                var reset = registeredControls[r];
+                reset.width = gridSize;
+                reset.height = gridSize;
+                var resetPosition = findRandomFreePosition(reset, accepted);
+                if (resetPosition) {
+                    reset.x = resetPosition.x;
+                    reset.y = resetPosition.y;
+                    reset.visible = true;
+                    accepted.push(reset);
+                } else {
+                    reset.visible = false;
+                }
+            }
+            controlConfig.setValue("initialLayoutVersion", 1);
+            savePosition();
+            geometryValidated = true;
+            return;
+        }
 
+        for (var i = 0; i < registeredControls.length; ++i) {
+            var item = registeredControls[i];
+            var entry = controlConfig.control(item.settingsKey);
+            var sx = Number(entry.x), sy = Number(entry.y), sw = Number(entry.width), sh = Number(entry.height);
+            var valid = sw >= gridSize && sh >= gridSize && sx >= 0 && sy >= reservedTopHeight
+                && sx % gridSize === 0 && sy % gridSize === 0 && sw % gridSize === 0 && sh % gridSize === 0
+                && sx + sw <= root.width && sy + sh <= root.height
+                && isAreaFree(item, sx, sy, sw, sh, accepted);
             if (valid) {
-                item.x = savedX;
-                item.y = savedY;
-                item.width = savedWidth;
-                item.height = savedHeight;
+                item.x = sx; item.y = sy; item.width = sw; item.height = sh;
                 accepted.push(item);
                 continue;
             }
-
-            // Keep a valid size where possible; normalize invalid dimensions to the minimum.
-            item.width = savedWidth >= gridSize && savedWidth % gridSize === 0
-                ? savedWidth : gridSize;
-            item.height = savedHeight >= gridSize && savedHeight % gridSize === 0
-                ? savedHeight : gridSize;
+            var dims = defaultDimensions(entry);
+            item.width = sw >= gridSize && sw % gridSize === 0 ? sw : dims.width;
+            item.height = sh >= gridSize && sh % gridSize === 0 ? sh : dims.height;
+            if (entry.kind === "joystick") item.height = item.width;
             var newPosition = findRandomFreePosition(item, accepted);
             if (newPosition) {
-                item.x = newPosition.x;
-                item.y = newPosition.y;
-                item.visible = true;
+                item.x = newPosition.x; item.y = newPosition.y; item.visible = true;
                 accepted.push(item);
-                changed = true;
-                console.log("Relocated invalid/overlapping control:", key);
             } else {
                 item.visible = false;
-                changed = true;
-                console.warn("No free placement available; control hidden:", key);
             }
+            changed = true;
         }
-
         geometryValidated = true;
-        if (changed) {
-            savePosition();
-            console.log("Invalid control geometry corrected and saved.");
-        }
+        if (changed) savePosition();
     }
 
     Timer {
@@ -282,14 +323,8 @@ Window {
         onTriggered: root.validateControlGeometry()
     }
 
-    onWidthChanged: {
-        if (visible && !geometryValidated)
-            geometryValidationTimer.restart();
-    }
-    onHeightChanged: {
-        if (visible && !geometryValidated)
-            geometryValidationTimer.restart();
-    }
+    onWidthChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
+    onHeightChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
 
     function updateGuides(control) {
         var center = control.mapToItem(root.contentItem, control.width / 2, control.height / 2);
@@ -297,454 +332,127 @@ Window {
         guideY = center.y;
         guidesVisible = true;
     }
+    function hideGuides() { guidesVisible = false; }
 
-    function hideGuides() {
-        guidesVisible = false;
-    }
+    ButtonCodes { id: buttons }
 
-    // Define a Settings object
-    Settings {
-        id: appSettings
-        category: "uiPositions"
-        property int initialLayoutVersion: 0
-        property int btnMode_X: -1
-        property int btnMode_Y: -1
-        property int leftStick_X
-        property int leftStick_Y
-
-        property int leftStick_W
-
-        property int rightStick_X
-        property int rightStick_Y
-
-        property int rightStick_W
-
-        property int btnExit_X
-        property int btnExit_Y
-        property int btnExit_W
-        property int btnExit_H
-
-        property int btnA_X
-        property int btnB_X
-        property int btnX_X
-        property int btnY_X
-        property int btnTL_X
-        property int btnTL2_X
-        property int btnTR_X
-        property int btnTR2_X
-        property int btnSelect_X
-        property int btnStart_X
-        property int btnDpadUp_X
-        property int btnDpadDown_X
-        property int btnDpadLeft_X
-        property int btnDpadRight_X
-
-        property int btnA_Y
-        property int btnB_Y
-        property int btnX_Y
-        property int btnY_Y
-        property int btnTL_Y
-        property int btnTL2_Y
-        property int btnTR_Y
-        property int btnTR2_Y
-        property int btnSelect_Y
-        property int btnStart_Y
-        property int btnDpadUp_Y
-        property int btnDpadDown_Y
-        property int btnDpadLeft_Y
-        property int btnDpadRight_Y
-
-        property int btnA_W
-        property int btnB_W
-        property int btnX_W
-        property int btnY_W
-        property int btnTL_W
-        property int btnTL2_W
-        property int btnTR_W
-        property int btnTR2_W
-        property int btnSelect_W
-        property int btnStart_W
-        property int btnDpadUp_W
-        property int btnDpadDown_W
-        property int btnDpadLeft_W
-        property int btnDpadRight_W
-
-        property int btnA_H
-        property int btnB_H
-        property int btnX_H
-        property int btnY_H
-        property int btnTL_H
-        property int btnTL2_H
-        property int btnTR_H
-        property int btnTR2_H
-        property int btnSelect_H
-        property int btnStart_H
-        property int btnDpadUp_H
-        property int btnDpadDown_H
-        property int btnDpadLeft_H
-        property int btnDpadRight_H
-    }
-    function savePosition() {
-
-        // Save Mode's movable position; its dimensions are deliberately fixed.
-        appSettings.btnMode_X = btnMode.x;
-        appSettings.btnMode_Y = btnMode.y;
-
-        //Saving x and y and with and height of all controls to config file
-        appSettings.leftStick_X = leftStick.x;
-        appSettings.leftStick_Y = leftStick.y;
-        appSettings.leftStick_W = leftStick.width;
-
-        appSettings.rightStick_X = rightStick.x;
-        appSettings.rightStick_Y = rightStick.y;
-
-        appSettings.rightStick_W = rightStick.width;
-
-        appSettings.btnExit_X = btnExit.x;
-        appSettings.btnExit_Y = btnExit.y;
-        appSettings.btnExit_W = btnExit.width;
-        appSettings.btnExit_H = btnExit.height;
-
-        appSettings.btnA_X = btnA.x
-        appSettings.btnB_X = btnB.x
-        appSettings.btnX_X = btnX.x
-        appSettings.btnY_X = btnY.x
-        appSettings.btnTL_X = btnTL.x
-        appSettings.btnTL2_X = btnTL2.x
-        appSettings.btnTR_X = btnTR.x
-        appSettings.btnTR2_X = btnTR2.x
-        appSettings.btnSelect_X = btnSelect.x
-        appSettings.btnStart_X = btnStart.x
-        appSettings.btnDpadUp_X = btnDpadUp.x
-        appSettings.btnDpadDown_X = btnDpadDown.x
-        appSettings.btnDpadLeft_X = btnDpadLeft.x
-        appSettings.btnDpadRight_X = btnDpadRight.x
-
-        appSettings.btnA_Y = btnA.y
-        appSettings.btnB_Y = btnB.y
-        appSettings.btnX_Y = btnX.y
-        appSettings.btnY_Y = btnY.y
-        appSettings.btnTL_Y = btnTL.y
-        appSettings.btnTL2_Y = btnTL2.y
-        appSettings.btnTR_Y = btnTR.y
-        appSettings.btnTR2_Y = btnTR2.y
-        appSettings.btnSelect_Y = btnSelect.y
-        appSettings.btnStart_Y = btnStart.y
-        appSettings.btnDpadUp_Y = btnDpadUp.y
-        appSettings.btnDpadDown_Y = btnDpadDown.y
-        appSettings.btnDpadLeft_Y = btnDpadLeft.y
-        appSettings.btnDpadRight_Y = btnDpadRight.y
-
-        appSettings.btnA_W = btnA.width
-        appSettings.btnB_W = btnB.width
-        appSettings.btnX_W = btnX.width
-        appSettings.btnY_W = btnY.width
-        appSettings.btnTL_W = btnTL.width
-        appSettings.btnTL2_W = btnTL2.width
-        appSettings.btnTR_W = btnTR.width
-        appSettings.btnTR2_W = btnTR2.width
-        appSettings.btnSelect_W = btnSelect.width
-        appSettings.btnStart_W = btnStart.width
-        appSettings.btnDpadUp_W = btnDpadUp.width
-        appSettings.btnDpadDown_W = btnDpadDown.width
-        appSettings.btnDpadLeft_W = btnDpadLeft.width
-        appSettings.btnDpadRight_W = btnDpadRight.width
-
-        appSettings.btnA_H = btnA.height
-        appSettings.btnB_H = btnB.height
-        appSettings.btnX_H = btnX.height
-        appSettings.btnY_H = btnY.height
-        appSettings.btnTL_H = btnTL.height
-        appSettings.btnTL2_H = btnTL2.height
-        appSettings.btnTR_H = btnTR.height
-        appSettings.btnTR2_H = btnTR2.height
-        appSettings.btnSelect_H = btnSelect.height
-        appSettings.btnStart_H = btnStart.height
-        appSettings.btnDpadUp_H = btnDpadUp.height
-        appSettings.btnDpadDown_H = btnDpadDown.height
-        appSettings.btnDpadLeft_H = btnDpadLeft.height
-        appSettings.btnDpadRight_H = btnDpadRight.height
-
-    }
-
-    function changeMode() {
-        if (root.mode === 0) {
-            root.mode = 1;
-            console.log("Edit mode");
-        } else {
-            root.savePosition();
-            root.mode = 0;
-            console.log("Running mode");
-        }
-    }
-
-    // Load the button code "struct"
-    ButtonCodes {
-        id: buttons
-    }
-
-    // Full-screen alignment guides shown while a control is being edited.
     Rectangle {
         visible: root.guidesVisible
-        x: root.guideX - 1
-        y: 0
-        width: 2
-        height: root.height
-        color: "#35c96f"
-        opacity: 0.9
-        z: 1000
+        x: root.guideX - 1; y: 0; width: 2; height: root.height
+        color: "#35c96f"; opacity: 0.9; z: 1000
     }
     Rectangle {
         visible: root.guidesVisible
-        x: 0
-        y: root.guideY - 1
-        width: root.width
-        height: 2
-        color: "#35c96f"
-        opacity: 0.9
-        z: 1000
+        x: 0; y: root.guideY - 1; width: root.width; height: 2
+        color: "#35c96f"; opacity: 0.9; z: 1000
     }
 
+    RectangularGamepadButton {
+        id: btnMode
+        layoutReserved: true
+        x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
+        y: Number(controlConfig.value("btnMode_Y", -1)) >= root.reservedTopHeight ? Number(controlConfig.value("btnMode_Y", -1)) : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
+        width: 40; height: 40
+        label: "Mode"
+        mode: root.mode
+        editorRoot: root
+        editClickEnabled: true
+        onButtonReleased: {
+            if (root.mode === 0) {
+                root.mode = 1;
+            } else {
+                root.addMenuOpen = false;
+                root.savePosition();
+                root.mode = 0;
+                root.selectedControl = null;
+            }
+        }
+    }
 
-        // LEFT JOYSTICK
+    Rectangle {
+        id: editorToolbar
+        visible: root.mode === 1
+        x: 0; y: 0; width: root.width; height: root.reservedTopHeight
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2000
+
+        Button {
+            id: addButton
+            x: 8; y: 3; width: 112; height: 34
+            text: "Add element"
+            onClicked: root.addMenuOpen = !root.addMenuOpen
+        }
+        Button {
+            x: 128; y: 3; width: 132; height: 34
+            text: "Remove element"
+            enabled: root.selectedControl !== null
+            onClicked: root.removeSelectedControl()
+        }
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 275
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
+            color: "#d8dee9"
+            font.pixelSize: 13
+        }
+    }
+
+    Rectangle {
+        id: addMenu
+        visible: root.mode === 1 && root.addMenuOpen
+        x: 8; y: root.reservedTopHeight
+        width: 230; height: Math.min(420, menuColumn.implicitHeight + 12)
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2100
+        clip: true
+
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: 6
+            contentWidth: width
+            contentHeight: menuColumn.implicitHeight
+            clip: true
+            Column {
+                id: menuColumn
+                width: parent.width
+                spacing: 2
+                Repeater {
+                    model: controlConfig.availableTypes()
+                    delegate: Button {
+                        width: menuColumn.width
+                        height: 34
+                        text: modelData.label
+                        onClicked: root.addControl(modelData.id)
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: joystickComponent
         Joystick {
-            id: leftStick
-            settingsKey: "leftStick"
-            squareSettingsSize: true
-            x: appSettings.leftStick_X || null
-            y: appSettings.leftStick_Y || null
-            width: appSettings.leftStick_W || null
-            height: appSettings.leftStick_W || null
             mode: root.mode
             editorRoot: root
-            onJoystickMoved: joystick.moveAxisXY(dx, dy)
         }
-
-        // RIGHT JOYSTICK
-        Joystick {
-            id: rightStick
-            settingsKey: "rightStick"
-            squareSettingsSize: true
-            x: appSettings.rightStick_X || null
-            y: appSettings.rightStick_Y || null
-            width: appSettings.rightStick_W || null
-            height: appSettings.rightStick_W || null
-            mode: root.mode
-            editorRoot: root
-            onJoystickMoved: joystick.moveAxisRXY(dx, dy)
-        }
-
-        // BUTTONS (A, B, X, Y)
+    }
+    Component {
+        id: roundButtonComponent
         RoundGamepadButton {
-            id: btnA
-            settingsKey: "btnA"
-            x: appSettings.btnA_X || null
-            y: appSettings.btnA_Y || null
-            width: appSettings.btnA_W || null
-            height: appSettings.btnA_H || null
-            label: "A"
             mode: root.mode
             editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_A, 1)
-            onButtonReleased: joystick.button(buttons.btn_A, 0)
         }
+    }
+    Component {
+        id: rectangularButtonComponent
+        RectangularGamepadButton {
+            mode: root.mode
+            editorRoot: root
+        }
+    }
 
-        RoundGamepadButton {
-            id: btnB
-            settingsKey: "btnB"
-            x: appSettings.btnB_X || null
-            y: appSettings.btnB_Y || null
-            width: appSettings.btnB_W || null
-            height: appSettings.btnB_H || null
-            label: "B"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_B, 1)
-            onButtonReleased: joystick.button(buttons.btn_B, 0)
-        }
-
-        RoundGamepadButton {
-            id: btnX
-            settingsKey: "btnX"
-            x: appSettings.btnX_X || null
-            y: appSettings.btnX_Y || null
-            width: appSettings.btnX_W || null
-            height: appSettings.btnX_H || null
-            label: "X"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_X, 1)
-            onButtonReleased: joystick.button(buttons.btn_X, 0)
-        }
-
-        RoundGamepadButton {
-            id: btnY
-            settingsKey: "btnY"
-            x: appSettings.btnY_X || null
-            y: appSettings.btnY_Y || null
-            width: appSettings.btnY_W || null
-            height: appSettings.btnY_H || null
-            label: "Y"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_Y, 1)
-            onButtonReleased: joystick.button(buttons.btn_Y, 0)
-        }
-
-        RectangularGamepadButton {
-            id: btnExit
-            settingsKey: "btnExit"
-            x: appSettings.btnExit_X > 0 ? appSettings.btnExit_X : root.width - width - root.width * 0.01
-            y: appSettings.btnExit_Y > 0 ? appSettings.btnExit_Y : root.height * 0.01
-            width: appSettings.btnExit_W > 0 ? appSettings.btnExit_W : 160
-            height: appSettings.btnExit_H > 0 ? appSettings.btnExit_H : 80
-            label: "Exit"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: Qt.quit()
-        }
-        RectangularGamepadButton {
-            id: btnMode
-            layoutReserved: true
-            x: appSettings.btnMode_X >= 0 ? appSettings.btnMode_X : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
-            y: appSettings.btnMode_Y >= root.reservedTopHeight ? appSettings.btnMode_Y : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
-            width: 40
-            height: 40
-            label: "Mode"
-            mode: root.mode
-            editorRoot: root
-            editClickEnabled: true
-            onButtonReleased: changeMode();
-        }
-        RectangularGamepadButton {
-            id: btnDpadUp
-            settingsKey: "btnDpadUp"
-            x: appSettings.btnDpadUp_X || null
-            y: appSettings.btnDpadUp_Y || null
-            width: appSettings.btnDpadUp_W || null
-            height: appSettings.btnDpadUp_H || null
-            label: "↑"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_DPAD_UP, 1)
-            onButtonReleased: joystick.button(buttons.btn_DPAD_UP, 0)
-        }
-        RectangularGamepadButton {
-            id: btnDpadDown
-            settingsKey: "btnDpadDown"
-            x: appSettings.btnDpadDown_X || null
-            y: appSettings.btnDpadDown_Y || null
-            width: appSettings.btnDpadDown_W || null
-            height: appSettings.btnDpadDown_H || null
-            label: "↓"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_DPAD_DOWN, 1)
-            onButtonReleased: joystick.button(buttons.btn_DPAD_DOWN, 0)
-        }
-        RectangularGamepadButton {
-            id: btnDpadRight
-            settingsKey: "btnDpadRight"
-            x: appSettings.btnDpadRight_X || null
-            y: appSettings.btnDpadRight_Y || null
-            width: appSettings.btnDpadRight_W || null
-            height: appSettings.btnDpadRight_H || null
-            label: "→"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_DPAD_RIGHT, 1)
-            onButtonReleased: joystick.button(buttons.btn_DPAD_RIGHT, 0)
-        }
-        RectangularGamepadButton {
-            id: btnDpadLeft
-            settingsKey: "btnDpadLeft"
-            x: appSettings.btnDpadLeft_X || null
-            y: appSettings.btnDpadLeft_Y || null
-            width: appSettings.btnDpadLeft_W || null
-            height: appSettings.btnDpadLeft_H || null
-            label: "←"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_DPAD_LEFT, 1)
-            onButtonReleased: joystick.button(buttons.btn_DPAD_LEFT, 0)
-        }
-        RectangularGamepadButton {
-            id: btnStart
-            settingsKey: "btnStart"
-            x: appSettings.btnStart_X || null
-            y: appSettings.btnStart_Y || null
-            width: appSettings.btnStart_W || null
-            height: appSettings.btnStart_H || null
-            label: "Start"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_START, 1)
-            onButtonReleased: joystick.button(buttons.btn_START, 0)
-        }
-        RectangularGamepadButton {
-            id: btnSelect
-            settingsKey: "btnSelect"
-            x: appSettings.btnSelect_X || null
-            y: appSettings.btnSelect_Y || null
-            width: appSettings.btnSelect_W || null
-            height: appSettings.btnSelect_H || null
-            label: "Select"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_SELECT, 1)
-            onButtonReleased: joystick.button(buttons.btn_SELECT, 0)
-        }
-          RectangularGamepadButton {
-            id: btnTL
-            settingsKey: "btnTL"
-            x: appSettings.btnTL_X || null
-            y: appSettings.btnTL_Y || null
-            width: appSettings.btnTL_W || null
-            height: appSettings.btnTL_H || null
-            label: "TL"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_TL, 1)
-            onButtonReleased: joystick.button(buttons.btn_TL, 0)
-        }
-          RectangularGamepadButton {
-            id: btnTR
-            settingsKey: "btnTR"
-            x: appSettings.btnTR_X || null
-            y: appSettings.btnTR_Y || null
-            width: appSettings.btnTR_W || null
-            height: appSettings.btnTR_H || null
-            label: "TR"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_TR, 1)
-            onButtonReleased: joystick.button(buttons.btn_TR, 0)
-        }
-          RectangularGamepadButton {
-            id: btnTL2
-            settingsKey: "btnTL2"
-            x: appSettings.btnTL2_X || null
-            y: appSettings.btnTL2_Y || null
-            width: appSettings.btnTL2_W || null
-            height: appSettings.btnTL2_H || null
-            label: "TL2"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_TL2, 1)
-            onButtonReleased: joystick.button(buttons.btn_TL2, 0)
-        }
-          RectangularGamepadButton {
-            id: btnTR2
-            settingsKey: "btnTR2"
-            x: appSettings.btnTR2_X || null
-            y: appSettings.btnTR2_Y || null
-            width: appSettings.btnTR2_W || null
-            height: appSettings.btnTR2_H || null
-            label: "TR2"
-            mode: root.mode
-            editorRoot: root
-            onButtonPressed: joystick.button(buttons.btn_TR2, 1)
-            onButtonReleased: joystick.button(buttons.btn_TR2, 0)
-        }
-
+    Component.onCompleted: loadControls()
 }
