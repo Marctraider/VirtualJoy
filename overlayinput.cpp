@@ -35,19 +35,23 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
     if (!m_window)
         return;
 
-    // On Wayland, QWindow::setMask updates the wl_surface input region. Gamescope
-    // uses that region to hit-test each touch against layer-shell external overlays.
+    // QWindow::setMask updates the Wayland surface input region. Elliptical
+    // regions keep the transparent corners of round controls click-through.
     QRegion inputRegion;
     for (const QVariant &entry : rectangles) {
-        const QVariantMap rect = entry.toMap();
-        const int x = qRound(rect.value(QStringLiteral("x")).toDouble());
-        const int y = qRound(rect.value(QStringLiteral("y")).toDouble());
-        const int width = qRound(rect.value(QStringLiteral("width")).toDouble());
-        const int height = qRound(rect.value(QStringLiteral("height")).toDouble());
+        const QVariantMap shape = entry.toMap();
+        const int x = qRound(shape.value(QStringLiteral("x")).toDouble());
+        const int y = qRound(shape.value(QStringLiteral("y")).toDouble());
+        const int width = qRound(shape.value(QStringLiteral("width")).toDouble());
+        const int height = qRound(shape.value(QStringLiteral("height")).toDouble());
         if (width <= 0 || height <= 0)
             continue;
 
-        inputRegion += QRect(x, y, width, height);
+        const QRect bounds(x, y, width, height);
+        if (shape.value(QStringLiteral("shape")).toString() == QStringLiteral("ellipse"))
+            inputRegion += QRegion(bounds, QRegion::Ellipse);
+        else
+            inputRegion += QRegion(bounds, QRegion::Rectangle);
     }
 
     if (m_window->mask() != inputRegion)
