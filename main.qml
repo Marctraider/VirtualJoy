@@ -374,14 +374,16 @@ Window {
         if (geometryValidated || root.width < gridSize || root.height < gridSize) return;
         var defaultModeX = snapGrid((root.width - gridSize) / 2);
         var defaultModeY = Math.max(reservedTopHeight, Math.floor((root.height * 0.15) / gridSize) * gridSize);
-        var modeX = Number(controlConfig.value("btnMode_X", -1));
-        var modeY = Number(controlConfig.value("btnMode_Y", -1));
-        var modeValid = modeX >= 0 && modeY >= reservedTopHeight && modeX % gridSize === 0 && modeY % gridSize === 0
-            && modeX + gridSize <= root.width && modeY + gridSize <= root.height;
+        var savedModeX = Number(controlConfig.value("btnMode_X", -1));
+        var savedModeY = Number(controlConfig.value("btnMode_Y", -1));
+        var modeX = savedModeX >= 0 ? Math.max(0, Math.min(snapGrid(savedModeX), root.width - gridSize)) : defaultModeX;
+        var modeY = savedModeY >= reservedTopHeight
+            ? Math.max(reservedTopHeight, Math.min(snapGrid(savedModeY), root.height - gridSize)) : defaultModeY;
+        var modeValid = savedModeX === modeX && savedModeY === modeY;
         btnMode.width = gridSize;
         btnMode.height = gridSize;
-        btnMode.x = modeValid ? modeX : defaultModeX;
-        btnMode.y = modeValid ? modeY : defaultModeY;
+        btnMode.x = modeX;
+        btnMode.y = modeY;
 
         var accepted = [];
         var changed = !modeValid;
@@ -413,24 +415,32 @@ Window {
             var sx = Number(entry.x), sy = Number(entry.y), sw = Number(entry.width), sh = Number(entry.height);
             var requiresSquare = entry.kind === "joystick" || entry.kind === "dpad"
                 || entry.shape === "circle" || (!entry.shape && entry.kind === "round");
-            var valid = sw >= gridSize && sh >= gridSize && sx >= 0 && sy >= reservedTopHeight
-                && sx % gridSize === 0 && sy % gridSize === 0 && sw % gridSize === 0 && sh % gridSize === 0
-                && (!requiresSquare || sw === sh)
-                && sx + sw <= root.width && sy + sh <= root.height
-                && isAreaFree(item, sx, sy, sw, sh, accepted);
-            if (valid) {
-                item.x = sx; item.y = sy; item.width = sw; item.height = sh;
+
+            // Normalize geometry saved by older 30px-grid builds onto the current 40px grid.
+            var nx = Math.max(0, snapGrid(sx));
+            var ny = Math.max(reservedTopHeight, snapGrid(sy));
+            nx = Math.min(nx, Math.floor((root.width - gridSize) / gridSize) * gridSize);
+            ny = Math.min(ny, Math.floor((root.height - gridSize) / gridSize) * gridSize);
+            var nw = clampSize(sw, gridSize, root.width - nx);
+            var nh = clampSize(sh, gridSize, root.height - ny);
+            if (requiresSquare) {
+                var diameter = clampSize(Math.min(nw, nh), gridSize,
+                    Math.min(root.width - nx, root.height - ny));
+                nw = diameter;
+                nh = diameter;
+            }
+
+            var geometryUnchanged = sx === nx && sy === ny && sw === nw && sh === nh;
+            if (isAreaFree(item, nx, ny, nw, nh, accepted)) {
+                item.x = nx; item.y = ny; item.width = nw; item.height = nh;
+                item.visible = true;
                 accepted.push(item);
+                if (!geometryUnchanged) changed = true;
                 continue;
             }
-            var dims = defaultDimensions(entry);
-            item.width = sw >= gridSize && sw % gridSize === 0 ? sw : dims.width;
-            item.height = sh >= gridSize && sh % gridSize === 0 ? sh : dims.height;
-            if (requiresSquare) {
-                var diameter = Math.min(item.width, item.height);
-                item.width = diameter;
-                item.height = diameter;
-            }
+
+            item.width = nw;
+            item.height = nh;
             var newPosition = findRandomFreePosition(item, accepted);
             if (newPosition) {
                 item.x = newPosition.x; item.y = newPosition.y; item.visible = true;
