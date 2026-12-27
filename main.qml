@@ -44,7 +44,7 @@ Window {
             if (!control || !control.visible) continue;
             var point = control.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: point.x, y: point.y, width: control.width, height: control.height,
-                              shape: control.inputShape || "rect" });
+                              shape: control.inputShape || "rect", inset: 2 });
         }
         var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
         rectangles.push({ x: barPoint.x, y: barPoint.y, width: editorToolbar.width, height: editorToolbar.height });
