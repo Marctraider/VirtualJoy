@@ -180,7 +180,7 @@ Window {
         // Restore a missing/invalid saved position to its default 15% placement.
         var defaultModeX = snapGrid((root.width - gridSize) / 2);
         var defaultModeY = Math.max(reservedTopHeight,
-            snapGrid(root.height * 0.15));
+            Math.floor((root.height * 0.15) / gridSize) * gridSize);
         var modeX = appSettings.btnMode_X;
         var modeY = appSettings.btnMode_Y;
         var modePositionValid = modeX >= 0 && modeY >= reservedTopHeight
@@ -607,7 +607,7 @@ Window {
             id: btnMode
             layoutReserved: true
             x: appSettings.btnMode_X >= 0 ? appSettings.btnMode_X : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
-            y: appSettings.btnMode_Y >= root.reservedTopHeight ? appSettings.btnMode_Y : Math.max(root.reservedTopHeight, Math.round((root.height * 0.15) / root.gridSize) * root.gridSize)
+            y: appSettings.btnMode_Y >= root.reservedTopHeight ? appSettings.btnMode_Y : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
             width: 40
             height: 40
             label: "Mode"
