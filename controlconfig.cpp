@@ -95,6 +95,11 @@ QVariantMap ControlConfig::control(const QString &id) const
     const int height = typeId == QStringLiteral("leftStick") || typeId == QStringLiteral("rightStick")
             ? width : m_settings.value(id + QStringLiteral("_H"), 0).toInt();
     result.insert(QStringLiteral("type"), typeId);
+    const QString defaultShape = typeId == QStringLiteral("leftStick") || typeId == QStringLiteral("rightStick")
+            || typeId == QStringLiteral("btnA") || typeId == QStringLiteral("btnB")
+            || typeId == QStringLiteral("btnX") || typeId == QStringLiteral("btnY")
+            ? QStringLiteral("circle") : QStringLiteral("rect");
+    result.insert(QStringLiteral("shape"), m_settings.value(id + QStringLiteral("_Shape"), defaultShape).toString());
     result.insert(QStringLiteral("x"), x);
     result.insert(QStringLiteral("y"), y);
     result.insert(QStringLiteral("width"), width);
