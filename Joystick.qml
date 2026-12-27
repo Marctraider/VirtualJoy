@@ -121,7 +121,7 @@ Item {
                     if (stick.resizing) {
                         var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var available = Math.min(stick.editorRoot.width - stick.x, stick.editorRoot.height - stick.y);
-                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 30, available);
+                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 40, available);
                         stick.editorRoot.tryResizeControl(stick, newSize, newSize);
                     } else {
                         stick.editorRoot.tryMoveControl(stick, stick.initialX + deltaX, stick.initialY + deltaY);
