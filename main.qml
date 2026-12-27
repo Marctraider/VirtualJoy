@@ -19,6 +19,29 @@ Window {
     property bool addMenuOpen: false
     property bool shapeMenuOpen: false
     property bool opacityMenuOpen: false
+    property bool gamepadMenuOpen: false
+    property bool keyboardMenuOpen: false
+    property bool modifierMenuOpen: false
+    readonly property var keyboardChoices: [
+        "A","B","C","D","E","F","G","H","I","J","K","L","M",
+        "N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
+        "0","1","2","3","4","5","6","7","8","9",
+        "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12",
+        "Space","Enter","Escape","Tab","Backspace","Delete","Insert",
+        "Home","End","PageUp","PageDown","Up","Down","Left","Right",
+        "CapsLock","NumLock","ScrollLock","PrintScreen","Pause","Menu",
+        "Minus","Equal","LeftBracket","RightBracket","Backslash","Semicolon","Apostrophe","Comma","Period","Slash",
+        "Numpad0","Numpad1","Numpad2","Numpad3","Numpad4","Numpad5","Numpad6","Numpad7","Numpad8","Numpad9",
+        "NumpadAdd","NumpadSubtract","NumpadMultiply","NumpadDivide","NumpadEnter","NumpadDecimal",
+        "F13","F14","F15","F16","F17","F18","F19","F20","F21","F22","F23","F24",
+        "LCtrl","RCtrl","LShift","RShift","LAlt","RAlt","LSuper","RSuper"
+    ]
+    readonly property var modifierChoices: [
+        { id: "LCtrl", label: "Left Ctrl" }, { id: "RCtrl", label: "Right Ctrl" },
+        { id: "LShift", label: "Left Shift" }, { id: "RShift", label: "Right Shift" },
+        { id: "LAlt", label: "Left Alt" }, { id: "RAlt", label: "Right Alt" },
+        { id: "LSuper", label: "Left Super" }, { id: "RSuper", label: "Right Super" }
+    ]
     property real overlayOpacity: Math.max(0.10, Math.min(1.0, Number(controlConfig.value("overlayOpacity", 100)) / 100))
     property var registeredControls: []
     property var selectedControl: null
@@ -32,6 +55,9 @@ Window {
             addMenuOpen = false;
             shapeMenuOpen = false;
             opacityMenuOpen = false;
+            gamepadMenuOpen = false;
+            keyboardMenuOpen = false;
+            modifierMenuOpen = false;
             hideGuides();
         }
         updateInputRegion();
@@ -68,6 +94,18 @@ Window {
         if (opacityMenu.visible) {
             var opacityPoint = opacityMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: opacityPoint.x, y: opacityPoint.y, width: opacityMenu.width, height: opacityMenu.height });
+        }
+        if (gamepadMenu.visible) {
+            var gamepadPoint = gamepadMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: gamepadPoint.x, y: gamepadPoint.y, width: gamepadMenu.width, height: gamepadMenu.height });
+        }
+        if (keyboardMenu.visible) {
+            var keyboardPoint = keyboardMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: keyboardPoint.x, y: keyboardPoint.y, width: keyboardMenu.width, height: keyboardMenu.height });
+        }
+        if (modifierMenu.visible) {
+            var modifierPoint = modifierMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: modifierPoint.x, y: modifierPoint.y, width: modifierMenu.width, height: modifierMenu.height });
         }
         overlayInput.setInteractiveRects(rectangles);
     }
@@ -232,6 +270,11 @@ Window {
     }
 
     function controlLabel(entry) {
+        if (entry.type === "keyboardKey") {
+            var parts = (entry.modifiers || []).slice(0);
+            parts.push(entry.key || "?");
+            return parts.join("+");
+        }
         if (entry.action === "leftStick") return "L";
         if (entry.action === "rightStick") return "R";
         if (entry.action === "DPAD_UP") return "↑";
@@ -246,8 +289,21 @@ Window {
     function defaultDimensions(entry) {
         if (entry.kind === "joystick") return { width: 150, height: 150 };
         if (entry.kind === "dpad") return { width: 120, height: 120 };
-        if (entry.kind === "round") return { width: 80, height: 80 };
+        if (entry.kind === "round" || entry.kind === "keyboard") return { width: 80, height: 80 };
         return { width: 160, height: 80 };
+    }
+
+    signal keyboardInputRequested(string key, var modifiers, bool pressed)
+
+    function setSelectedKeyboardModifier(modifier, enabled) {
+        if (!selectedControl || selectedControl.controlType !== "keyboardKey") return;
+        var next = (selectedControl.keyboardModifiers || []).slice(0);
+        var index = next.indexOf(modifier);
+        if (enabled && index === -1) next.push(modifier);
+        else if (!enabled && index !== -1) next.splice(index, 1);
+        selectedControl.keyboardModifiers = next;
+        controlConfig.setValue(selectedControl.settingsKey + "_Modifiers", next);
+        selectedControl.label = next.concat([selectedControl.keyboardKey]).join("+");
     }
 
     function dispatchAction(action, pressed) {
@@ -280,6 +336,8 @@ Window {
             editorRoot: root,
             controlType: entry.type,
             controlAction: entry.action,
+            keyboardKey: entry.key || "",
+            keyboardModifiers: entry.modifiers || [],
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
@@ -310,6 +368,9 @@ Window {
                         root.dispatchAction("DPAD_" + next[n].toUpperCase(), true);
                 }
             });
+        } else if (entry.kind === "keyboard") {
+            control.keyboardPressed.connect(function() { root.keyboardInputRequested(control.keyboardKey, control.keyboardModifiers || [], true); });
+            control.keyboardReleased.connect(function() { root.keyboardInputRequested(control.keyboardKey, control.keyboardModifiers || [], false); });
         } else if (entry.kind === "joystick") {
             control.joystickMoved.connect(function(dx, dy) {
                 if (entry.action === "leftStick") joystick.moveAxisXY(dx, dy);
@@ -336,6 +397,8 @@ Window {
 
     function addControl(typeId) {
         addMenuOpen = false;
+        gamepadMenuOpen = false;
+        keyboardMenuOpen = false;
         var id = controlConfig.addControl(typeId);
         if (!id) return;
         var entry = controlConfig.control(id);
@@ -343,6 +406,22 @@ Window {
         if (!created) {
             controlConfig.removeControl(id);
             console.warn("No free space for new control:", typeId);
+            return;
+        }
+        selectControl(created);
+        savePosition();
+    }
+
+    function addKeyboardControl(key) {
+        addMenuOpen = false;
+        keyboardMenuOpen = false;
+        var id = controlConfig.addKeyboardControl(key);
+        if (!id) return;
+        var entry = controlConfig.control(id);
+        var created = createControl(entry, true);
+        if (!created) {
+            controlConfig.removeControl(id);
+            console.warn("No free space for keyboard key:", key);
             return;
         }
         selectControl(created);
@@ -527,6 +606,10 @@ Window {
             onClicked: {
                 root.shapeMenuOpen = false;
                 root.opacityMenuOpen = false;
+                root.shapeMenuOpen = false;
+                root.modifierMenuOpen = false;
+                root.gamepadMenuOpen = false;
+                root.keyboardMenuOpen = false;
                 root.addMenuOpen = !root.addMenuOpen;
             }
         }
@@ -558,9 +641,20 @@ Window {
                 root.opacityMenuOpen = !root.opacityMenuOpen;
             }
         }
+        Button {
+            x: 474; y: 3; width: 104; height: 34
+            text: "Modifiers"
+            enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
+            onClicked: {
+                root.addMenuOpen = false;
+                root.gamepadMenuOpen = false;
+                root.keyboardMenuOpen = false;
+                root.modifierMenuOpen = !root.modifierMenuOpen;
+            }
+        }
         Text {
             anchors.left: parent.left
-            anchors.leftMargin: 480
+            anchors.leftMargin: 590
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
@@ -638,31 +732,136 @@ Window {
         id: addMenu
         visible: root.mode === 1 && root.addMenuOpen
         x: 8; y: root.reservedTopHeight
-        width: 230; height: Math.min(420, menuColumn.implicitHeight + 12)
+        width: 210; height: 82
         color: "#20242b"
         border.color: "#35c96f"
         z: 2100
         clip: true
 
+        Column {
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 4
+            Button {
+                width: parent.width
+                height: 32
+                text: "Gamepad  ›"
+                onClicked: {
+                    root.keyboardMenuOpen = false;
+                    root.gamepadMenuOpen = !root.gamepadMenuOpen;
+                }
+            }
+            Button {
+                width: parent.width
+                height: 32
+                text: "Keyboard  ›"
+                onClicked: {
+                    root.gamepadMenuOpen = false;
+                    root.keyboardMenuOpen = !root.keyboardMenuOpen;
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: gamepadMenu
+        visible: root.mode === 1 && root.gamepadMenuOpen
+        x: 222; y: root.reservedTopHeight
+        width: 230; height: Math.min(420, gamepadColumn.implicitHeight + 12)
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2101
+        clip: true
         Flickable {
             anchors.fill: parent
             anchors.margins: 6
             contentWidth: width
-            contentHeight: menuColumn.implicitHeight
+            contentHeight: gamepadColumn.implicitHeight
             clip: true
             Column {
-                id: menuColumn
+                id: gamepadColumn
                 width: parent.width
                 spacing: 2
                 Repeater {
                     model: controlConfig.availableTypes()
                     delegate: Button {
-                        width: menuColumn.width
+                        width: gamepadColumn.width
                         height: 34
                         text: modelData.label
                         onClicked: root.addControl(modelData.id)
                     }
                 }
+            }
+        }
+    }
+
+    Rectangle {
+        id: keyboardMenu
+        visible: root.mode === 1 && root.keyboardMenuOpen
+        x: 222; y: root.reservedTopHeight
+        width: 230; height: Math.min(420, keyboardColumn.implicitHeight + 12)
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2102
+        clip: true
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: 6
+            contentWidth: width
+            contentHeight: keyboardColumn.implicitHeight
+            clip: true
+            Column {
+                id: keyboardColumn
+                width: parent.width
+                spacing: 2
+                Repeater {
+                    model: root.keyboardChoices
+                    delegate: Button {
+                        width: keyboardColumn.width
+                        height: 32
+                        text: modelData
+                        onClicked: root.addKeyboardControl(modelData)
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: modifierMenu
+        visible: root.mode === 1 && root.modifierMenuOpen
+        x: 474; y: root.reservedTopHeight
+        width: 190; height: 310
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2201
+        Column {
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 3
+            Text {
+                text: "Held modifiers"
+                color: "#d8dee9"
+                font.pixelSize: 12
+            }
+            Repeater {
+                model: root.modifierChoices
+                delegate: Button {
+                    width: parent.width
+                    height: 30
+                    text: modelData.label
+                    checkable: true
+                    checked: root.selectedControl
+                        ? (root.selectedControl.keyboardModifiers || []).indexOf(modelData.id) !== -1
+                        : false
+                    onToggled: root.setSelectedKeyboardModifier(modelData.id, checked)
+                }
+            }
+            Button {
+                width: parent.width
+                height: 30
+                text: "Done"
+                onClicked: root.modifierMenuOpen = false
             }
         }
     }
