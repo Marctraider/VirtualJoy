@@ -26,6 +26,19 @@ Item {
     property real initialY: 0
     property real initialSize: 150
 
+    function centerKnob() {
+        knob.x = base.width / 2 - knob.width / 2;
+        knob.y = base.height / 2 - knob.height / 2;
+    }
+
+    onWidthChanged: {
+        if (mode !== 0) centerKnob();
+    }
+
+    onHeightChanged: {
+        if (mode !== 0) centerKnob();
+    }
+
     Rectangle {
         id: base
         anchors.fill: parent
@@ -132,15 +145,13 @@ Item {
 
     onModeChanged: {
         if (mode !== 0) {
-            knob.x = base.width / 2 - knob.width / 2;
-            knob.y = base.height / 2 - knob.height / 2;
+            centerKnob();
             joystickMoved(0, 0);
         }
     }
 
     Component.onCompleted: {
-        knob.x = base.width / 2 - knob.width / 2;
-        knob.y = base.height / 2 - knob.height / 2;
+        centerKnob();
         if (editorRoot) editorRoot.registerControl(stick);
     }
 
