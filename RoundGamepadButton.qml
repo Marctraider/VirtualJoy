@@ -30,7 +30,7 @@ Button {
         opacity: 0.6
         radius: width / 2
         border.color: roundButton.mode === 1 ? "#35c96f" : "gray"
-        border.width: Math.min(4, Math.max(1, Math.min(roundButton.width, roundButton.height) / 10))
+        border.width: 2
     }
 
     contentItem: Text {
@@ -80,7 +80,7 @@ Button {
                 if (roundButton.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
-                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 50, available);
+                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 40, available);
                     roundButton.editorRoot.tryResizeControl(roundButton, newSize, newSize);
                 } else {
                     roundButton.editorRoot.tryMoveControl(roundButton, roundButton.initialX + deltaX, roundButton.initialY + deltaY);
