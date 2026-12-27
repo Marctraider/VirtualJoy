@@ -5,8 +5,10 @@ import QtQuick.Window 6.4
 Window {
     id: root
     visible: false
-    width: 800
-    height: 480
+    // Match the Gamescope output in Qt logical pixels instead of retaining
+    // the 800x480 development size used by the original desktop prototype.
+    width: Screen.width
+    height: Screen.height
     title: qsTr("VirtualJoy")
     flags: Qt.FramelessWindowHint
     color: "transparent"
