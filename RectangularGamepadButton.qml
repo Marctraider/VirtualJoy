@@ -72,7 +72,8 @@ Button {
                 rectangularButton.initialY = rectangularButton.y;
                 rectangularButton.initialWidth = rectangularButton.width;
                 rectangularButton.initialHeight = rectangularButton.height;
-                rectangularButton.resizing = tp.x >= rectangularButton.width - Math.min(30, rectangularButton.width * 0.35)
+                rectangularButton.resizing = !rectangularButton.layoutReserved
+                    && tp.x >= rectangularButton.width - Math.min(30, rectangularButton.width * 0.35)
                     && tp.y >= rectangularButton.height - Math.min(30, rectangularButton.height * 0.35);
                 if (rectangularButton.editorRoot) rectangularButton.editorRoot.updateGuides(rectangularButton);
             }
@@ -121,7 +122,7 @@ Button {
     }
 
     Rectangle {
-        visible: rectangularButton.mode === 1
+        visible: rectangularButton.mode === 1 && !rectangularButton.layoutReserved
         width: Math.min(20, Math.max(4, rectangularButton.width * 0.3))
         height: Math.min(20, Math.max(4, rectangularButton.height * 0.3))
         radius: 3
