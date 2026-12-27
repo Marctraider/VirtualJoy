@@ -81,11 +81,9 @@ Button {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
                     var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 50, available);
-                    roundButton.width = newSize;
-                    roundButton.height = newSize;
+                    roundButton.editorRoot.tryResizeControl(roundButton, newSize, newSize);
                 } else {
-                    roundButton.x = roundButton.editorRoot.clampPosition(roundButton.initialX + deltaX, roundButton.width, roundButton.editorRoot.width);
-                    roundButton.y = roundButton.editorRoot.clampPosition(roundButton.initialY + deltaY, roundButton.height, roundButton.editorRoot.height);
+                    roundButton.editorRoot.tryMoveControl(roundButton, roundButton.initialX + deltaX, roundButton.initialY + deltaY);
                 }
                 if (roundButton.editorRoot) roundButton.editorRoot.updateGuides(roundButton);
             }
