@@ -13,6 +13,8 @@ Button {
 
     property int mode: 0
     property var editorRoot
+    property string settingsKey: ""
+    property bool squareSettingsSize: false
     property bool editClickEnabled: false
     property bool editMoved: false
     property bool resizing: false
