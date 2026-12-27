@@ -584,8 +584,8 @@ Window {
             layoutReserved: true
             x: (root.width - width) / 2
             y: Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize
-            width: 160
-            height: 80
+            width: 40
+            height: 40
             label: "Mode"
             mode: root.mode
             editorRoot: root
