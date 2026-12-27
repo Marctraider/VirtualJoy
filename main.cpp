@@ -11,6 +11,7 @@
 
 #include "overlayinput.h"
 #include "virtualjoystick.h"
+#include "controlconfig.h"
 
 static void ensureConfigFileExists()
 {
@@ -51,8 +52,10 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     VirtualJoystick vjoy;
     OverlayInput overlayInput;
+    ControlConfig controlConfig;
     engine.rootContext()->setContextProperty("joystick", &vjoy);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
+    engine.rootContext()->setContextProperty("controlConfig", &controlConfig);
 
     const QUrl url(QStringLiteral("qrc:/main.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
