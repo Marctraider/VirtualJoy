@@ -44,8 +44,8 @@ Button {
         fontSizeMode: Text.Fit
         minimumPixelSize: 1
         wrapMode: Text.NoWrap
-        width: parent.width
-        height: parent.height
+        width: Math.max(0, parent.width - 2)
+        height: Math.max(0, parent.height - 2)
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
