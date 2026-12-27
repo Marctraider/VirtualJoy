@@ -16,6 +16,7 @@ public:
     Q_INVOKABLE QVariantList controls() const;
     Q_INVOKABLE QVariantMap control(const QString &id) const;
     Q_INVOKABLE QString addControl(const QString &typeId);
+    Q_INVOKABLE QString addKeyboardControl(const QString &key);
     Q_INVOKABLE void removeControl(const QString &id);
     Q_INVOKABLE QVariant value(const QString &key, const QVariant &fallback = QVariant()) const;
     Q_INVOKABLE void setValue(const QString &key, const QVariant &value);
