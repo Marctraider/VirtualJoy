@@ -21,6 +21,8 @@ Item {
     property string displayShape: "circle"
     property bool squareSettingsSize: false
     property bool resizing: false
+    property bool touchActive: false
+    property bool atMaximum: false
     property real pressSceneX: 0
     property real pressSceneY: 0
     property real initialX: 0
@@ -46,16 +48,19 @@ Item {
         radius: width / 2
         color: "#555"
         opacity: 0.6
-        border.width: Math.min(3, Math.max(1, Math.min(stick.width, stick.height) / 10))
-        border.color: stick.isSelected ? "#f5c542" : stick.mode === 1 ? "#35c96f" : "gray"
+        border.width: stick.atMaximum && stick.mode === 0
+            ? Math.min(4, Math.max(2, Math.min(stick.width, stick.height) / 8))
+            : Math.min(3, Math.max(1, Math.min(stick.width, stick.height) / 10))
+        border.color: stick.mode === 0 && stick.atMaximum ? "white"
+            : stick.isSelected ? "#f5c542" : stick.mode === 1 ? "#35c96f" : "gray"
 
         Rectangle {
             id: knob
             width: base.width * 0.4
             height: base.height * 0.4
             radius: width / 2
-            color: "#ccc"
-            opacity: 0.9
+            color: stick.mode === 0 && stick.touchActive ? "white" : "#ccc"
+            opacity: stick.touchActive ? 1 : 0.9
             // Keep the entire knob inside the base circle at every angle.
             // Normalize movement against this travel radius so the full axis
             // range is still reached at the outer edge.
@@ -72,7 +77,10 @@ Item {
 
             onPressed: {
                 var tp = area.touchPoints[0];
-                if (stick.mode === 1) {
+                if (stick.mode === 0) {
+                    stick.touchActive = true;
+                    stick.atMaximum = false;
+                } else {
                     stick.controlSelected();
                     stick.pressSceneX = tp.sceneX;
                     stick.pressSceneY = tp.sceneY;
@@ -92,6 +100,7 @@ Item {
                         var dx = tp.x - base.width / 2;
                         var dy = tp.y - base.height / 2;
                         var distance = Math.sqrt(dx * dx + dy * dy);
+                        stick.atMaximum = distance >= knob.maxDist;
                         var clampedDx = dx;
                         var clampedDy = dy;
 
@@ -123,6 +132,8 @@ Item {
 
             onReleased: {
                 if (stick.mode === 0) {
+                    stick.touchActive = false;
+                    stick.atMaximum = false;
                     knob.x = base.width / 2 - knob.width / 2;
                     knob.y = base.height / 2 - knob.height / 2;
                     stick.joystickMoved(0, 0);
