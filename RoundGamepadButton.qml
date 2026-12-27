@@ -12,6 +12,7 @@ Button {
     signal buttonReleased()
 
     property int mode: 0
+    property var editorRoot
     property bool resizing: false
     property real pressSceneX: 0
     property real pressSceneY: 0
@@ -63,6 +64,7 @@ Button {
                 roundButton.initialWidth = roundButton.width;
                 roundButton.initialHeight = roundButton.height;
                 roundButton.resizing = tp.x >= roundButton.width - 30 && tp.y >= roundButton.height - 30;
+                if (roundButton.editorRoot) roundButton.editorRoot.updateGuides(roundButton);
             }
         }
 
@@ -72,12 +74,16 @@ Button {
                 var deltaX = tp.sceneX - roundButton.pressSceneX;
                 var deltaY = tp.sceneY - roundButton.pressSceneY;
                 if (roundButton.resizing) {
-                    roundButton.width = Math.max(48, roundButton.initialWidth + deltaX);
-                    roundButton.height = Math.max(48, roundButton.initialHeight + deltaY);
+                    var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+                    var available = Math.min(roundButton.editorRoot.width - roundButton.x, roundButton.editorRoot.height - roundButton.y);
+                    var newSize = roundButton.editorRoot.clampSize(roundButton.initialWidth + sizeDelta, 50, available);
+                    roundButton.width = newSize;
+                    roundButton.height = newSize;
                 } else {
-                    roundButton.x = roundButton.initialX + deltaX;
-                    roundButton.y = roundButton.initialY + deltaY;
+                    roundButton.x = roundButton.editorRoot.clampPosition(roundButton.initialX + deltaX, roundButton.width, roundButton.editorRoot.width);
+                    roundButton.y = roundButton.editorRoot.clampPosition(roundButton.initialY + deltaY, roundButton.height, roundButton.editorRoot.height);
                 }
+                if (roundButton.editorRoot) roundButton.editorRoot.updateGuides(roundButton);
             }
         }
 
@@ -88,6 +94,7 @@ Button {
             body.color = "transparent";
             body.opacity = 0.6;
             roundButton.resizing = false;
+            if (roundButton.editorRoot) roundButton.editorRoot.hideGuides();
         }
     }
 
