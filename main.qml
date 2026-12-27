@@ -602,6 +602,8 @@ Window {
             control.y *= factor;
             control.width *= factor;
             control.height *= factor;
+            if (control.controlType === "leftStick" || control.controlType === "rightStick")
+                control.centerKnob();
         }
         appliedUiScale = uiScale;
         if (selectedControl) updateGuides(selectedControl);
