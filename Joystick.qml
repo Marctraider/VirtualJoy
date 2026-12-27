@@ -55,7 +55,10 @@ Item {
             radius: width / 2
             color: "#ccc"
             opacity: 0.9
-            property real maxDist: (base.width - width) / 2 + (width / 2)
+            // Keep the entire knob inside the base circle at every angle.
+            // Normalize movement against this travel radius so the full axis
+            // range is still reached at the outer edge.
+            property real maxDist: Math.max(0, (Math.min(base.width, base.height) - Math.min(width, height)) / 2)
         }
 
         MultiPointTouchArea {
@@ -99,8 +102,8 @@ Item {
 
                         knob.x = base.width / 2 + clampedDx - knob.width / 2;
                         knob.y = base.height / 2 + clampedDy - knob.height / 2;
-                        stick.joystickMoved((clampedDx / (base.width / 2)) * 32767,
-                                            (clampedDy / (base.height / 2)) * 32767);
+                        stick.joystickMoved((clampedDx / knob.maxDist) * 32767,
+                                            (clampedDy / knob.maxDist) * 32767);
                     }
                 } else if (tp.pressed || tp.updated) {
                     var deltaX = tp.sceneX - stick.pressSceneX;
