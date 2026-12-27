@@ -17,6 +17,7 @@ Item {
     property int mode: 0
     property var editorRoot
     property string settingsKey: ""
+    property string inputShape: "rect"
     property bool squareSettingsSize: false
     property bool resizing: false
     property real pressSceneX: 0
