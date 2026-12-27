@@ -58,8 +58,25 @@ Window {
     function registerControl(control) {
         if (control.layoutReserved)
             return;
-        if (registeredControls.indexOf(control) === -1)
+        if (registeredControls.indexOf(control) === -1) {
             registeredControls.push(control);
+            // Controls created after startup use the same collision-free allocator.
+            if (geometryValidated)
+                placeNewControl(control);
+        }
+    }
+
+    function placeNewControl(control) {
+        var position = findRandomFreePosition(control, registeredControls);
+        if (!position) {
+            control.visible = false;
+            console.warn("No free placement available for new control:", control.settingsKey);
+            return false;
+        }
+        control.x = position.x;
+        control.y = position.y;
+        control.visible = true;
+        return true;
     }
 
     function unregisterControl(control) {
