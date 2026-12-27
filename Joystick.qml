@@ -116,11 +116,11 @@ Item {
                                             (clampedDy / knob.maxDist) * 32767);
                     }
                 } else if (tp.pressed || tp.updated) {
-                    var deltaX = tp.sceneX - stick.pressSceneX;
-                    var deltaY = tp.sceneY - stick.pressSceneY;
+                    var deltaX = (tp.sceneX - stick.pressSceneX) / stick.editorRoot.uiScale;
+                    var deltaY = (tp.sceneY - stick.pressSceneY) / stick.editorRoot.uiScale;
                     if (stick.resizing) {
                         var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
-                        var available = Math.min(stick.editorRoot.width - stick.x, stick.editorRoot.height - stick.y);
+                        var available = Math.min(stick.editorRoot.designWidth - stick.x, stick.editorRoot.designHeight - stick.y);
                         var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 40, available);
                         stick.editorRoot.tryResizeControl(stick, newSize, newSize);
                     } else {
