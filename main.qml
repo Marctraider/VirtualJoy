@@ -879,7 +879,6 @@ Window {
                         width: gamepadColumn.width
                         height: root.s(34)
                         text: modelData.label
-                    font.pixelSize: root.s(14)
                         font.pixelSize: root.s(14)
                         onClicked: root.addControl(modelData.id)
                     }
