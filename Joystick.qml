@@ -61,8 +61,8 @@ Item {
                     stick.initialX = stick.x;
                     stick.initialY = stick.y;
                     stick.initialSize = stick.width;
-                    stick.resizing = tp.x >= stick.width - Math.min(30, stick.width * 0.35)
-                        && tp.y >= stick.height - Math.min(30, stick.height * 0.35);
+                    stick.resizing = tp.x >= stick.width * 0.72
+                        && tp.y >= stick.height * 0.72;
                     if (stick.editorRoot) stick.editorRoot.updateGuides(stick);
                 }
             }
@@ -116,14 +116,16 @@ Item {
 
         Rectangle {
             visible: stick.mode === 1
-            width: Math.min(20, Math.max(4, stick.width * 0.3))
-            height: Math.min(20, Math.max(4, stick.height * 0.3))
+            width: Math.min(14, Math.max(4, stick.width * 0.2))
+            height: Math.min(14, Math.max(4, stick.height * 0.2))
             radius: 3
             color: "#35c96f"
             border.color: "white"
             border.width: 1
             anchors.right: parent.right
             anchors.bottom: parent.bottom
+            anchors.rightMargin: Math.max(4, stick.width * 0.08)
+            anchors.bottomMargin: Math.max(4, stick.height * 0.08)
         }
     }
 
