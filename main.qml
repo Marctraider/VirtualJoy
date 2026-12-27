@@ -268,7 +268,7 @@ Window {
         var dimensions = defaultDimensions(entry);
         var width = entry.width >= gridSize ? entry.width : dimensions.width;
         var height = entry.height >= gridSize ? entry.height : dimensions.height;
-        if (entry.kind === "joystick" || entry.kind === "dpad") height = width;
+        if (entry.kind === "joystick" || entry.kind === "dpad" || entry.shape === "circle" || (!entry.shape && entry.kind === "round")) height = width;
         var props = {
             settingsKey: entry.id,
             label: controlLabel(entry),
@@ -411,8 +411,11 @@ Window {
             var item = registeredControls[i];
             var entry = controlConfig.control(item.settingsKey);
             var sx = Number(entry.x), sy = Number(entry.y), sw = Number(entry.width), sh = Number(entry.height);
+            var requiresSquare = entry.kind === "joystick" || entry.kind === "dpad"
+                || entry.shape === "circle" || (!entry.shape && entry.kind === "round");
             var valid = sw >= gridSize && sh >= gridSize && sx >= 0 && sy >= reservedTopHeight
                 && sx % gridSize === 0 && sy % gridSize === 0 && sw % gridSize === 0 && sh % gridSize === 0
+                && (!requiresSquare || sw === sh)
                 && sx + sw <= root.width && sy + sh <= root.height
                 && isAreaFree(item, sx, sy, sw, sh, accepted);
             if (valid) {
@@ -423,7 +426,11 @@ Window {
             var dims = defaultDimensions(entry);
             item.width = sw >= gridSize && sw % gridSize === 0 ? sw : dims.width;
             item.height = sh >= gridSize && sh % gridSize === 0 ? sh : dims.height;
-            if (entry.kind === "joystick") item.height = item.width;
+            if (requiresSquare) {
+                var diameter = Math.min(item.width, item.height);
+                item.width = diameter;
+                item.height = diameter;
+            }
             var newPosition = findRandomFreePosition(item, accepted);
             if (newPosition) {
                 item.x = newPosition.x; item.y = newPosition.y; item.visible = true;
