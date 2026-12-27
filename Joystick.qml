@@ -88,11 +88,9 @@ Item {
                         var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var available = Math.min(stick.editorRoot.width - stick.x, stick.editorRoot.height - stick.y);
                         var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 50, available);
-                        stick.width = newSize;
-                        stick.height = newSize;
+                        stick.editorRoot.tryResizeControl(stick, newSize, newSize);
                     } else {
-                        stick.x = stick.editorRoot.clampPosition(stick.initialX + deltaX, stick.width, stick.editorRoot.width);
-                        stick.y = stick.editorRoot.clampPosition(stick.initialY + deltaY, stick.height, stick.editorRoot.height);
+                        stick.editorRoot.tryMoveControl(stick, stick.initialX + deltaX, stick.initialY + deltaY);
                     }
                     if (stick.editorRoot) stick.editorRoot.updateGuides(stick);
                 }
