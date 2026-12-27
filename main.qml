@@ -43,7 +43,8 @@ Window {
             var control = controls[i];
             if (!control || !control.visible) continue;
             var point = control.mapToItem(root.contentItem, 0, 0);
-            rectangles.push({ x: point.x, y: point.y, width: control.width, height: control.height });
+            rectangles.push({ x: point.x, y: point.y, width: control.width, height: control.height,
+                              shape: control.inputShape || "rect" });
         }
         var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
         rectangles.push({ x: barPoint.x, y: barPoint.y, width: editorToolbar.width, height: editorToolbar.height });
@@ -205,7 +206,8 @@ Window {
             controlType: entry.type,
             controlAction: entry.action,
             isSelected: false,
-            squareSettingsSize: entry.kind === "joystick"
+            squareSettingsSize: entry.kind === "joystick",
+            inputShape: entry.kind === "round" || entry.kind === "joystick" ? "ellipse" : "rect"
         };
         var component = entry.kind === "joystick" ? joystickComponent
                      : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
