@@ -15,6 +15,7 @@ Item {
     property bool isSelected: false
     property int mode: 0
     property var editorRoot
+    property real uiScale: dpad.editorRoot ? dpad.editorRoot.uiScale : 1
     property string settingsKey: ""
     property string inputShape: "dpad"
     property var activeDirections: []
@@ -90,7 +91,7 @@ Item {
             ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
             ctx.fill();
 
-            ctx.lineWidth = Math.max(1, Math.min(2, Math.min(w, h) / 30));
+            ctx.lineWidth = Math.max(1, Math.min(2 * dpad.uiScale, Math.min(w, h) / 30));
             ctx.strokeStyle = dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray";
             ctx.stroke();
         }
@@ -179,7 +180,7 @@ Item {
                 if (dpad.resizing) {
                     var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                     var available = Math.min(dpad.editorRoot.width - dpad.x, dpad.editorRoot.height - dpad.y);
-                    var newSize = dpad.editorRoot.clampSize(dpad.initialSize + sizeDelta, 40, available);
+                    var newSize = dpad.editorRoot.clampSize(dpad.initialSize + sizeDelta, dpad.editorRoot.gridSize, available);
                     dpad.editorRoot.tryResizeControl(dpad, newSize, newSize);
                 } else {
                     dpad.editorRoot.tryMoveControl(dpad, dpad.initialX + deltaX, dpad.initialY + deltaY);
@@ -198,12 +199,12 @@ Item {
 
     Rectangle {
         visible: dpad.mode === 1
-        width: 14
-        height: 14
+        width: 14 * dpad.uiScale
+        height: 14 * dpad.uiScale
         radius: 3
         color: "#35c96f"
         border.color: "white"
-        border.width: 1
+        border.width: dpad.uiScale
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
     }
