@@ -17,6 +17,7 @@ Window {
     property bool guidesVisible: false
     property bool geometryValidated: false
     property bool addMenuOpen: false
+    property bool shapeMenuOpen: false
     property var registeredControls: []
     property var selectedControl: null
 
@@ -27,6 +28,7 @@ Window {
             if (selectedControl) selectedControl.isSelected = false;
             selectedControl = null;
             addMenuOpen = false;
+            shapeMenuOpen = false;
             hideGuides();
         }
         updateInputRegion();
@@ -52,6 +54,10 @@ Window {
             var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: barPoint.x, y: barPoint.y, width: editorToolbar.width, height: editorToolbar.height });
         }
+        if (shapeMenu.visible) {
+            var shapePoint = shapeMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: shapePoint.x, y: shapePoint.y, width: shapeMenu.width, height: shapeMenu.height });
+        }
         if (addMenu.visible) {
             var menuPoint = addMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: menuPoint.x, y: menuPoint.y, width: addMenu.width, height: addMenu.height });
@@ -71,8 +77,12 @@ Window {
     MouseArea {
         anchors.fill: parent
         enabled: root.mode === 1
-        z: -1
-        onClicked: root.clearSelection()
+        z: 1
+        onClicked: {
+            root.addMenuOpen = false;
+            root.shapeMenuOpen = false;
+            root.clearSelection();
+        }
     }
 
     function registerControl(control) {
@@ -254,7 +264,8 @@ Window {
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
-            inputShape: entry.kind === "joystick" || entry.shape === "circle" || (!entry.shape && entry.kind === "round") ? "ellipse" : "rect"
+            inputShape: entry.kind === "joystick" || entry.shape === "circle" || (!entry.shape && entry.kind === "round") ? "ellipse" : "rect",
+            z: 2
         };
         var component = entry.kind === "joystick" ? joystickComponent
                      : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
@@ -436,11 +447,13 @@ Window {
         mode: root.mode
         editorRoot: root
         editClickEnabled: true
+        z: 2
         onButtonReleased: {
             if (root.mode === 0) {
                 root.mode = 1;
             } else {
                 root.addMenuOpen = false;
+                root.shapeMenuOpen = false;
                 root.savePosition();
                 root.mode = 0;
                 if (root.selectedControl) root.selectedControl.isSelected = false;
@@ -461,7 +474,10 @@ Window {
             id: addButton
             x: 8; y: 3; width: 112; height: 34
             text: "Add element"
-            onClicked: root.addMenuOpen = !root.addMenuOpen
+            onClicked: {
+                root.shapeMenuOpen = false;
+                root.addMenuOpen = !root.addMenuOpen;
+            }
         }
         Button {
             x: 128; y: 3; width: 132; height: 34
@@ -471,27 +487,56 @@ Window {
         }
         Button {
             x: 268; y: 3; width: 92; height: 34
-            text: "Rectangle"
+            text: "Shape"
             enabled: root.selectedControl !== null
                 && root.selectedControl.controlType !== "leftStick"
                 && root.selectedControl.controlType !== "rightStick"
-            onClicked: root.setSelectedShape("rect")
-        }
-        Button {
-            x: 364; y: 3; width: 76; height: 34
-            text: "Circle"
-            enabled: root.selectedControl !== null
-                && root.selectedControl.controlType !== "leftStick"
-                && root.selectedControl.controlType !== "rightStick"
-            onClicked: root.setSelectedShape("circle")
+            onClicked: {
+                root.addMenuOpen = false;
+                root.shapeMenuOpen = !root.shapeMenuOpen;
+            }
         }
         Text {
             anchors.left: parent.left
-            anchors.leftMargin: 450
+            anchors.leftMargin: 375
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
             font.pixelSize: 13
+        }
+    }
+
+    Rectangle {
+        id: shapeMenu
+        visible: root.mode === 1 && root.shapeMenuOpen
+        x: 268; y: root.reservedTopHeight
+        width: 150; height: 86
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2200
+
+        Column {
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 4
+            Button {
+                width: parent.width
+                height: 34
+                text: "Circular"
+                onClicked: {
+                    root.setSelectedShape("circle");
+                    root.shapeMenuOpen = false;
+                }
+            }
+            Button {
+                width: parent.width
+                height: 34
+                text: "Square"
+                onClicked: {
+                    root.setSelectedShape("rect");
+                    root.shapeMenuOpen = false;
+                }
+            }
         }
     }
 
