@@ -89,6 +89,19 @@ Item {
             ctx.closePath();
             ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
             ctx.fill();
+
+            // Brighten only the active arm(s), inset slightly to preserve the outer outline.
+            ctx.fillStyle = "rgba(235, 245, 255, 0.88)";
+            var pad = Math.max(2, Math.min(w, h) * 0.035);
+            if (dpad.activeDirections.indexOf("up") !== -1)
+                ctx.fillRect(armX + pad, pad, armX - 2 * pad, armY - pad);
+            if (dpad.activeDirections.indexOf("down") !== -1)
+                ctx.fillRect(armX + pad, 2 * armY + pad, armX - 2 * pad, armY - 2 * pad);
+            if (dpad.activeDirections.indexOf("left") !== -1)
+                ctx.fillRect(pad, armY + pad, armX - pad, armY - 2 * pad);
+            if (dpad.activeDirections.indexOf("right") !== -1)
+                ctx.fillRect(2 * armX + pad, armY + pad, armX - 2 * pad, armY - 2 * pad);
+
             ctx.lineWidth = Math.max(1, Math.min(2, Math.min(w, h) / 30));
             ctx.strokeStyle = dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray";
             ctx.stroke();
@@ -99,6 +112,7 @@ Item {
     onHeightChanged: crossFace.requestPaint()
     onModeChanged: crossFace.requestPaint()
     onIsSelectedChanged: crossFace.requestPaint()
+    onActiveDirectionsChanged: crossFace.requestPaint()
 
     Text {
         width: parent.width * 0.32
@@ -107,7 +121,8 @@ Item {
         y: parent.height * 0.01
         text: "▲"
         color: dpad.activeDirections.indexOf("up") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.22
+        font.pixelSize: parent.height * (dpad.activeDirections.indexOf("up") !== -1 ? 0.26 : 0.22)
+        font.bold: dpad.activeDirections.indexOf("up") !== -1
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
@@ -118,7 +133,8 @@ Item {
         y: parent.height * 0.67
         text: "▼"
         color: dpad.activeDirections.indexOf("down") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.22
+        font.pixelSize: parent.height * (dpad.activeDirections.indexOf("down") !== -1 ? 0.26 : 0.22)
+        font.bold: dpad.activeDirections.indexOf("down") !== -1
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
@@ -129,7 +145,8 @@ Item {
         y: (parent.height - height) / 2
         text: "◀"
         color: dpad.activeDirections.indexOf("left") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.22
+        font.pixelSize: parent.height * (dpad.activeDirections.indexOf("left") !== -1 ? 0.26 : 0.22)
+        font.bold: dpad.activeDirections.indexOf("left") !== -1
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
@@ -140,7 +157,8 @@ Item {
         y: (parent.height - height) / 2
         text: "▶"
         color: dpad.activeDirections.indexOf("right") !== -1 ? "white" : "#c8c8c8"
-        font.pixelSize: parent.height * 0.22
+        font.pixelSize: parent.height * (dpad.activeDirections.indexOf("right") !== -1 ? 0.26 : 0.22)
+        font.bold: dpad.activeDirections.indexOf("right") !== -1
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
