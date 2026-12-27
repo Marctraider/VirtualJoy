@@ -20,7 +20,8 @@ Button {
     property int mode: 0
     property var editorRoot
     property string settingsKey: ""
-    property string inputShape: "rect"
+    property string inputShape: "ellipse"
+    property string displayShape: "circle"
     property bool squareSettingsSize: false
     property bool resizing: false
     property real pressSceneX: 0
@@ -34,7 +35,7 @@ Button {
         id: body
         color: "transparent"
         opacity: 0.6
-        radius: width / 2
+        radius: roundButton.displayShape === "circle" ? Math.min(width, height) / 2 : 0
         border.color: roundButton.isSelected ? "#f5c542" : roundButton.mode === 1 ? "#35c96f" : "gray"
         border.width: 2
     }
