@@ -16,6 +16,7 @@ Item {
 
     property int mode: 0
     property var editorRoot
+    property real uiScale: stick.editorRoot ? stick.editorRoot.uiScale : 1
     property string settingsKey: ""
     property string inputShape: "ellipse"
     property string displayShape: "circle"
@@ -49,8 +50,8 @@ Item {
         color: "#555"
         opacity: 0.6
         border.width: stick.atMaximum && stick.mode === 0
-            ? Math.min(4, Math.max(2, Math.min(stick.width, stick.height) / 8))
-            : Math.min(3, Math.max(1, Math.min(stick.width, stick.height) / 10))
+            ? Math.min(4 * stick.uiScale, Math.max(2 * stick.uiScale, Math.min(stick.width, stick.height) / 8))
+            : Math.min(3 * stick.uiScale, Math.max(1 * stick.uiScale, Math.min(stick.width, stick.height) / 10))
         border.color: stick.mode === 0 && stick.atMaximum ? "white"
             : stick.isSelected ? "#f5c542" : stick.mode === 1 ? "#35c96f" : "gray"
 
@@ -121,7 +122,7 @@ Item {
                     if (stick.resizing) {
                         var sizeDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var available = Math.min(stick.editorRoot.width - stick.x, stick.editorRoot.height - stick.y);
-                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, 40, available);
+                        var newSize = stick.editorRoot.clampSize(stick.initialSize + sizeDelta, stick.editorRoot.gridSize, available);
                         stick.editorRoot.tryResizeControl(stick, newSize, newSize);
                     } else {
                         stick.editorRoot.tryMoveControl(stick, stick.initialX + deltaX, stick.initialY + deltaY);
@@ -145,16 +146,16 @@ Item {
 
         Rectangle {
             visible: stick.mode === 1
-            width: Math.min(14, Math.max(4, stick.width * 0.2))
-            height: Math.min(14, Math.max(4, stick.height * 0.2))
+            width: Math.min(14 * stick.uiScale, Math.max(4 * stick.uiScale, stick.width * 0.2))
+            height: Math.min(14 * stick.uiScale, Math.max(4 * stick.uiScale, stick.height * 0.2))
             radius: 3
             color: "#35c96f"
             border.color: "white"
-            border.width: 1
+            border.width: stick.uiScale
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.rightMargin: Math.max(4, stick.width * 0.08)
-            anchors.bottomMargin: Math.max(4, stick.height * 0.08)
+            anchors.rightMargin: Math.max(4 * stick.uiScale, stick.width * 0.08)
+            anchors.bottomMargin: Math.max(4 * stick.uiScale, stick.height * 0.08)
         }
     }
 
