@@ -12,6 +12,9 @@ Button {
     signal buttonReleased()
 
     property int mode: 0
+    property var editorRoot
+    property bool editClickEnabled: false
+    property bool editMoved: false
     property bool resizing: false
     property real pressSceneX: 0
     property real pressSceneY: 0
@@ -57,11 +60,13 @@ Button {
             } else {
                 rectangularButton.pressSceneX = tp.sceneX;
                 rectangularButton.pressSceneY = tp.sceneY;
+                rectangularButton.editMoved = false;
                 rectangularButton.initialX = rectangularButton.x;
                 rectangularButton.initialY = rectangularButton.y;
                 rectangularButton.initialWidth = rectangularButton.width;
                 rectangularButton.initialHeight = rectangularButton.height;
                 rectangularButton.resizing = tp.x >= rectangularButton.width - 30 && tp.y >= rectangularButton.height - 30;
+                if (rectangularButton.editorRoot) rectangularButton.editorRoot.updateGuides(rectangularButton);
             }
         }
 
@@ -70,23 +75,26 @@ Button {
             if (rectangularButton.mode === 1 && (tp.pressed || tp.updated)) {
                 var deltaX = tp.sceneX - rectangularButton.pressSceneX;
                 var deltaY = tp.sceneY - rectangularButton.pressSceneY;
+                if (Math.abs(deltaX) + Math.abs(deltaY) > 4) rectangularButton.editMoved = true;
                 if (rectangularButton.resizing) {
-                    rectangularButton.width = Math.max(48, rectangularButton.initialWidth + deltaX);
-                    rectangularButton.height = Math.max(48, rectangularButton.initialHeight + deltaY);
+                    rectangularButton.width = rectangularButton.editorRoot.clampSize(rectangularButton.initialWidth + deltaX, 50, rectangularButton.editorRoot.width - rectangularButton.x);
+                    rectangularButton.height = rectangularButton.editorRoot.clampSize(rectangularButton.initialHeight + deltaY, 50, rectangularButton.editorRoot.height - rectangularButton.y);
                 } else {
-                    rectangularButton.x = rectangularButton.initialX + deltaX;
-                    rectangularButton.y = rectangularButton.initialY + deltaY;
+                    rectangularButton.x = rectangularButton.editorRoot.clampPosition(rectangularButton.initialX + deltaX, rectangularButton.width, rectangularButton.editorRoot.width);
+                    rectangularButton.y = rectangularButton.editorRoot.clampPosition(rectangularButton.initialY + deltaY, rectangularButton.height, rectangularButton.editorRoot.height);
                 }
+                if (rectangularButton.editorRoot) rectangularButton.editorRoot.updateGuides(rectangularButton);
             }
         }
 
         onReleased: {
-            if (rectangularButton.mode === 0) {
+            if (rectangularButton.mode === 0 || (rectangularButton.editClickEnabled && !rectangularButton.editMoved && !rectangularButton.resizing)) {
                 rectangularButton.buttonReleased();
             }
             body.color = "transparent";
             body.opacity = 0.6;
             rectangularButton.resizing = false;
+            if (rectangularButton.editorRoot) rectangularButton.editorRoot.hideGuides();
         }
     }
 
