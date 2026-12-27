@@ -24,6 +24,7 @@ Button {
 
     property int mode: 0
     property var editorRoot
+    property real uiScale: rectangularButton.editorRoot ? rectangularButton.editorRoot.uiScale : 1
     property string settingsKey: ""
     property string inputShape: "rect"
     property string displayShape: "rect"
@@ -43,7 +44,7 @@ Button {
         id: body
         color: "transparent"
         opacity: 0.6
-        border.width: 2
+        border.width: 2 * rectangularButton.uiScale
         radius: rectangularButton.displayShape === "circle" ? Math.min(width, height) / 2 : 0
         border.color: rectangularButton.isSelected ? "#f5c542" : rectangularButton.mode === 1 ? "#35c96f" : "gray"
     }
@@ -88,8 +89,8 @@ Button {
                 rectangularButton.initialWidth = rectangularButton.width;
                 rectangularButton.initialHeight = rectangularButton.height;
                 rectangularButton.resizing = !rectangularButton.layoutReserved
-                    && tp.x >= rectangularButton.width - Math.min(30, rectangularButton.width * 0.35)
-                    && tp.y >= rectangularButton.height - Math.min(30, rectangularButton.height * 0.35);
+                    && tp.x >= rectangularButton.width - Math.min(30 * rectangularButton.uiScale, rectangularButton.width * 0.35)
+                    && tp.y >= rectangularButton.height - Math.min(30 * rectangularButton.uiScale, rectangularButton.height * 0.35);
                 if (rectangularButton.editorRoot) rectangularButton.editorRoot.updateGuides(rectangularButton);
             }
         }
@@ -104,7 +105,7 @@ Button {
                     if (rectangularButton.displayShape === "circle") {
                         var circleDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
                         var circleSize = rectangularButton.editorRoot.clampSize(
-                            rectangularButton.initialWidth + circleDelta, 40,
+                            rectangularButton.initialWidth + circleDelta, rectangularButton.editorRoot.gridSize,
                             Math.min(rectangularButton.editorRoot.width - rectangularButton.x,
                                      rectangularButton.editorRoot.height - rectangularButton.y));
                         rectangularButton.editorRoot.tryResizeControl(rectangularButton, circleSize, circleSize);
@@ -148,12 +149,12 @@ Button {
 
     Rectangle {
         visible: rectangularButton.mode === 1 && !rectangularButton.layoutReserved
-        width: Math.min(20, Math.max(4, rectangularButton.width * 0.3))
-        height: Math.min(20, Math.max(4, rectangularButton.height * 0.3))
+        width: Math.min(20 * rectangularButton.uiScale, Math.max(4 * rectangularButton.uiScale, rectangularButton.width * 0.3))
+        height: Math.min(20 * rectangularButton.uiScale, Math.max(4 * rectangularButton.uiScale, rectangularButton.height * 0.3))
         radius: 3
         color: "#35c96f"
         border.color: "white"
-        border.width: 1
+        border.width: rectangularButton.uiScale
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         z: 2
