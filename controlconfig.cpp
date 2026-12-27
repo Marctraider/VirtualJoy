@@ -56,6 +56,9 @@ QVariantList ControlConfig::availableTypes() const
 
 void ControlConfig::migrateLegacyControls()
 {
+    if (m_settings.value(QStringLiteral("controlSchemaVersion"), 0).toInt() >= 1)
+        return;
+
     const QStringList ids = {
         QStringLiteral("leftStick"), QStringLiteral("rightStick"),
         QStringLiteral("btnA"), QStringLiteral("btnB"), QStringLiteral("btnX"), QStringLiteral("btnY"),
@@ -75,6 +78,7 @@ void ControlConfig::migrateLegacyControls()
             continue;
         m_settings.setValue(typeKey, id);
     }
+    m_settings.setValue(QStringLiteral("controlSchemaVersion"), 1);
     m_settings.sync();
 }
 
