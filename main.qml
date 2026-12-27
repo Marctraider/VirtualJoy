@@ -221,12 +221,14 @@ Window {
         if (entry.action === "DPAD_DOWN") return "↓";
         if (entry.action === "DPAD_LEFT") return "←";
         if (entry.action === "DPAD_RIGHT") return "→";
+        if (entry.action === "dpad") return "D-pad";
         if (entry.action === "quit") return "Exit";
         return entry.action;
     }
 
     function defaultDimensions(entry) {
         if (entry.kind === "joystick") return { width: 150, height: 150 };
+        if (entry.kind === "dpad") return { width: 120, height: 120 };
         if (entry.kind === "round") return { width: 80, height: 80 };
         return { width: 160, height: 80 };
     }
@@ -249,7 +251,7 @@ Window {
         var dimensions = defaultDimensions(entry);
         var width = entry.width >= gridSize ? entry.width : dimensions.width;
         var height = entry.height >= gridSize ? entry.height : dimensions.height;
-        if (entry.kind === "joystick") height = width;
+        if (entry.kind === "joystick" || entry.kind === "dpad") height = width;
         var props = {
             settingsKey: entry.id,
             label: controlLabel(entry),
@@ -264,10 +266,11 @@ Window {
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
-            inputShape: entry.kind === "joystick" || entry.shape === "circle" || (!entry.shape && entry.kind === "round") ? "ellipse" : "rect",
+            inputShape: entry.kind === "dpad" ? "dpad" : (entry.kind === "joystick" || entry.shape === "circle" || (!entry.shape && entry.kind === "round") ? "ellipse" : "rect"),
             z: 2
         };
         var component = entry.kind === "joystick" ? joystickComponent
+                     : entry.kind === "dpad" ? dpadComponent
                      : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
         var control = component.createObject(root, props);
         if (!control) {
@@ -278,7 +281,18 @@ Window {
         control.controlAction = entry.action;
         control.isSelected = false;
         control.controlSelected.connect(function() { root.selectControl(control); });
-        if (entry.kind === "joystick") {
+        if (entry.kind === "dpad") {
+            control.directionsChanged.connect(function(previous, next) {
+                for (var p = 0; p < previous.length; ++p) {
+                    if (next.indexOf(previous[p]) === -1)
+                        root.dispatchAction("DPAD_" + previous[p].toUpperCase(), false);
+                }
+                for (var n = 0; n < next.length; ++n) {
+                    if (previous.indexOf(next[n]) === -1)
+                        root.dispatchAction("DPAD_" + next[n].toUpperCase(), true);
+                }
+            });
+        } else if (entry.kind === "joystick") {
             control.joystickMoved.connect(function(dx, dy) {
                 if (entry.action === "leftStick") joystick.moveAxisXY(dx, dy);
                 else joystick.moveAxisRXY(dx, dy);
@@ -573,6 +587,13 @@ Window {
         }
     }
 
+    Component {
+        id: dpadComponent
+        DPad {
+            mode: root.mode
+            editorRoot: root
+        }
+    }
     Component {
         id: joystickComponent
         Joystick {
