@@ -21,6 +21,7 @@ Button {
     property var editorRoot
     property string settingsKey: ""
     property string inputShape: "rect"
+    property string displayShape: "rect"
     property bool squareSettingsSize: false
     property bool editClickEnabled: false
     property bool layoutReserved: false
@@ -38,6 +39,7 @@ Button {
         color: "transparent"
         opacity: 0.6
         border.width: 2
+        radius: rectangularButton.displayShape === "circle" ? Math.min(width, height) / 2 : 0
         border.color: rectangularButton.isSelected ? "#f5c542" : rectangularButton.mode === 1 ? "#35c96f" : "gray"
     }
 
@@ -93,11 +95,20 @@ Button {
                 var deltaY = tp.sceneY - rectangularButton.pressSceneY;
                 if (Math.abs(deltaX) + Math.abs(deltaY) > 4) rectangularButton.editMoved = true;
                 if (rectangularButton.resizing) {
-                    rectangularButton.editorRoot.tryResizeControl(
-                        rectangularButton,
-                        rectangularButton.initialWidth + deltaX,
-                        rectangularButton.initialHeight + deltaY
-                    );
+                    if (rectangularButton.displayShape === "circle") {
+                        var circleDelta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+                        var circleSize = rectangularButton.editorRoot.clampSize(
+                            rectangularButton.initialWidth + circleDelta, 40,
+                            Math.min(rectangularButton.editorRoot.width - rectangularButton.x,
+                                     rectangularButton.editorRoot.height - rectangularButton.y));
+                        rectangularButton.editorRoot.tryResizeControl(rectangularButton, circleSize, circleSize);
+                    } else {
+                        rectangularButton.editorRoot.tryResizeControl(
+                            rectangularButton,
+                            rectangularButton.initialWidth + deltaX,
+                            rectangularButton.initialHeight + deltaY
+                        );
+                    }
                 } else {
                     rectangularButton.editorRoot.tryMoveControl(
                         rectangularButton,
