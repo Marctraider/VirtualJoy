@@ -18,6 +18,8 @@ Window {
     property bool geometryValidated: false
     property bool addMenuOpen: false
     property bool shapeMenuOpen: false
+    property bool opacityMenuOpen: false
+    property real overlayOpacity: Math.max(0.10, Math.min(1.0, Number(controlConfig.value("overlayOpacity", 100)) / 100))
     property var registeredControls: []
     property var selectedControl: null
 
@@ -29,6 +31,7 @@ Window {
             selectedControl = null;
             addMenuOpen = false;
             shapeMenuOpen = false;
+            opacityMenuOpen = false;
             hideGuides();
         }
         updateInputRegion();
@@ -62,6 +65,10 @@ Window {
             var menuPoint = addMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: menuPoint.x, y: menuPoint.y, width: addMenu.width, height: addMenu.height });
         }
+        if (opacityMenu.visible) {
+            var opacityPoint = opacityMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: opacityPoint.x, y: opacityPoint.y, width: opacityMenu.width, height: opacityMenu.height });
+        }
         overlayInput.setInteractiveRects(rectangles);
     }
 
@@ -81,6 +88,7 @@ Window {
         onClicked: {
             root.addMenuOpen = false;
             root.shapeMenuOpen = false;
+            root.opacityMenuOpen = false;
             root.clearSelection();
         }
     }
@@ -187,6 +195,15 @@ Window {
         hideGuides();
     }
 
+    function setOverlayOpacity(percent) {
+        var safePercent = Math.max(10, Math.min(100, Math.round(percent)));
+        overlayOpacity = safePercent / 100;
+        controlConfig.setValue("overlayOpacity", safePercent);
+        btnMode.opacity = overlayOpacity;
+        for (var i = 0; i < registeredControls.length; ++i)
+            registeredControls[i].opacity = overlayOpacity;
+    }
+
     function setSelectedShape(shape) {
         var control = selectedControl;
         if (!control || control.controlType === "leftStick" || control.controlType === "rightStick")
@@ -267,7 +284,8 @@ Window {
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
             inputShape: entry.kind === "dpad" ? "dpad" : (entry.kind === "joystick" || entry.shape === "circle" || (!entry.shape && entry.kind === "round") ? "ellipse" : "rect"),
-            z: 2
+            z: 2,
+            opacity: root.overlayOpacity
         };
         var component = entry.kind === "joystick" ? joystickComponent
                      : entry.kind === "dpad" ? dpadComponent
@@ -461,6 +479,7 @@ Window {
         mode: root.mode
         editorRoot: root
         editClickEnabled: true
+        opacity: root.overlayOpacity
         z: 2
         onButtonReleased: {
             if (root.mode === 0) {
@@ -490,6 +509,7 @@ Window {
             text: "Add element"
             onClicked: {
                 root.shapeMenuOpen = false;
+                root.opacityMenuOpen = false;
                 root.addMenuOpen = !root.addMenuOpen;
             }
         }
@@ -508,16 +528,58 @@ Window {
                 && root.selectedControl.controlType !== "dpad"
             onClicked: {
                 root.addMenuOpen = false;
+                root.opacityMenuOpen = false;
                 root.shapeMenuOpen = !root.shapeMenuOpen;
+            }
+        }
+        Button {
+            x: 370; y: 3; width: 96; height: 34
+            text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
+            onClicked: {
+                root.addMenuOpen = false;
+                root.shapeMenuOpen = false;
+                root.opacityMenuOpen = !root.opacityMenuOpen;
             }
         }
         Text {
             anchors.left: parent.left
-            anchors.leftMargin: 375
+            anchors.leftMargin: 480
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
             font.pixelSize: 13
+        }
+    }
+
+    Rectangle {
+        id: opacityMenu
+        visible: root.mode === 1 && root.opacityMenuOpen
+        x: 370; y: root.reservedTopHeight
+        width: 250; height: 76
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2200
+
+        Column {
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 4
+            Text {
+                text: "Overlay visibility (10–100%)"
+                color: "#d8dee9"
+                font.pixelSize: 12
+            }
+            Slider {
+                width: parent.width
+                from: 10
+                to: 100
+                stepSize: 5
+                value: root.overlayOpacity * 100
+                onValueChanged: {
+                    if (pressed)
+                        root.setOverlayOpacity(value);
+                }
+            }
         }
     }
 
