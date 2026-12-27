@@ -17,6 +17,7 @@ Button {
     property string settingsKey: ""
     property bool squareSettingsSize: false
     property bool editClickEnabled: false
+    property bool layoutReserved: false
     property bool editMoved: false
     property bool resizing: false
     property real pressSceneX: 0
@@ -81,11 +82,17 @@ Button {
                 var deltaY = tp.sceneY - rectangularButton.pressSceneY;
                 if (Math.abs(deltaX) + Math.abs(deltaY) > 4) rectangularButton.editMoved = true;
                 if (rectangularButton.resizing) {
-                    rectangularButton.width = rectangularButton.editorRoot.clampSize(rectangularButton.initialWidth + deltaX, 50, rectangularButton.editorRoot.width - rectangularButton.x);
-                    rectangularButton.height = rectangularButton.editorRoot.clampSize(rectangularButton.initialHeight + deltaY, 50, rectangularButton.editorRoot.height - rectangularButton.y);
+                    rectangularButton.editorRoot.tryResizeControl(
+                        rectangularButton,
+                        rectangularButton.initialWidth + deltaX,
+                        rectangularButton.initialHeight + deltaY
+                    );
                 } else {
-                    rectangularButton.x = rectangularButton.editorRoot.clampPosition(rectangularButton.initialX + deltaX, rectangularButton.width, rectangularButton.editorRoot.width);
-                    rectangularButton.y = rectangularButton.editorRoot.clampPosition(rectangularButton.initialY + deltaY, rectangularButton.height, rectangularButton.editorRoot.height);
+                    rectangularButton.editorRoot.tryMoveControl(
+                        rectangularButton,
+                        rectangularButton.initialX + deltaX,
+                        rectangularButton.initialY + deltaY
+                    );
                 }
                 if (rectangularButton.editorRoot) rectangularButton.editorRoot.updateGuides(rectangularButton);
             }
