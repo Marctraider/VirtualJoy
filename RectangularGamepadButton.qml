@@ -11,10 +11,14 @@ Button {
 
     signal buttonPressed()
     signal buttonReleased()
+    signal keyboardPressed()
+    signal keyboardReleased()
     signal controlSelected()
 
     property string controlType: ""
     property string controlAction: ""
+    property string keyboardKey: ""
+    property var keyboardModifiers: []
     property bool isSelected: false
 
     property int mode: 0
@@ -69,7 +73,8 @@ Button {
         onPressed: {
             var tp = area.touchPoints[0];
             if (rectangularButton.mode === 0) {
-                rectangularButton.buttonPressed();
+                if (rectangularButton.controlType === "keyboardKey") rectangularButton.keyboardPressed();
+                else rectangularButton.buttonPressed();
                 body.color = "white";
                 body.opacity = 1;
             } else {
@@ -122,7 +127,8 @@ Button {
 
         onReleased: {
             if (rectangularButton.mode === 0 || (rectangularButton.editClickEnabled && !rectangularButton.editMoved && !rectangularButton.resizing)) {
-                rectangularButton.buttonReleased();
+                if (rectangularButton.controlType === "keyboardKey") rectangularButton.keyboardReleased();
+                else rectangularButton.buttonReleased();
             }
             body.color = "transparent";
             body.opacity = 0.6;
