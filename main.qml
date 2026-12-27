@@ -52,7 +52,12 @@ Window {
     property bool geometryValidated: false
     property var registeredControls: []
 
+    readonly property int gridSize: 50
+    readonly property int reservedTopHeight: 50
+
     function registerControl(control) {
+        if (control.layoutReserved)
+            return;
         if (registeredControls.indexOf(control) === -1)
             registeredControls.push(control);
     }
@@ -64,90 +69,173 @@ Window {
     }
 
     function snapGrid(value) {
-        return Math.round(value / 50) * 50;
-    }
-
-    function clampPosition(value, controlSize, screenSize) {
-        var maximum = Math.max(0, screenSize - controlSize);
-        var snapped = snapGrid(value);
-        return Math.max(0, Math.min(snapped, Math.floor(maximum / 50) * 50));
+        return Math.round(value / gridSize) * gridSize;
     }
 
     function clampSize(value, minimum, available) {
-        var maximum = Math.floor(Math.max(minimum, available) / 50) * 50;
+        var maximum = Math.floor(Math.max(minimum, available) / gridSize) * gridSize;
         return Math.max(minimum, Math.min(snapGrid(value), maximum));
     }
 
+    function overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
+        return ax < bx + bw && ax + aw > bx
+            && ay < by + bh && ay + ah > by;
+    }
+
+    function isAreaFree(control, x, y, width, height, occupiedControls) {
+        if (x < 0 || y < reservedTopHeight
+                || x + width > root.width || y + height > root.height)
+            return false;
+
+        // The Mode button's exact rectangle is permanently reserved.
+        if (overlaps(x, y, width, height,
+                     btnMode.x, btnMode.y, btnMode.width, btnMode.height))
+            return false;
+
+        var occupied = occupiedControls || registeredControls;
+        for (var i = 0; i < occupied.length; ++i) {
+            var other = occupied[i];
+            if (other === control)
+                continue;
+            if (overlaps(x, y, width, height,
+                         other.x, other.y, other.width, other.height))
+                return false;
+        }
+        return true;
+    }
+
+    function findRandomFreePosition(control, occupiedControls) {
+        var maxX = Math.floor((root.width - control.width) / gridSize) * gridSize;
+        var maxY = Math.floor((root.height - control.height) / gridSize) * gridSize;
+        if (maxX < 0 || maxY < reservedTopHeight)
+            return null;
+
+        // Reservoir sampling chooses uniformly from all currently free grid positions.
+        var chosen = null;
+        var freeCount = 0;
+        for (var y = reservedTopHeight; y <= maxY; y += gridSize) {
+            for (var x = 0; x <= maxX; x += gridSize) {
+                if (isAreaFree(control, x, y, control.width, control.height, occupiedControls)) {
+                    ++freeCount;
+                    if (Math.floor(Math.random() * freeCount) === 0)
+                        chosen = { x: x, y: y };
+                }
+            }
+        }
+        return chosen;
+    }
+
+    function tryMoveControl(control, requestedX, requestedY) {
+        var x = Math.max(0, Math.min(snapGrid(requestedX),
+            Math.floor((root.width - control.width) / gridSize) * gridSize));
+        var y = Math.max(reservedTopHeight, Math.min(snapGrid(requestedY),
+            Math.floor((root.height - control.height) / gridSize) * gridSize));
+        if (!isAreaFree(control, x, y, control.width, control.height))
+            return false;
+        control.x = x;
+        control.y = y;
+        return true;
+    }
+
+    function tryResizeControl(control, requestedWidth, requestedHeight) {
+        var width = clampSize(requestedWidth, gridSize, root.width - control.x);
+        var height = clampSize(requestedHeight, gridSize, root.height - control.y);
+        if (!isAreaFree(control, control.x, control.y, width, height))
+            return false;
+        control.width = width;
+        control.height = height;
+        return true;
+    }
+
     function validateControlGeometry() {
-        if (geometryValidated || root.width < 50 || root.height < 50)
+        if (geometryValidated || root.width < gridSize || root.height < gridSize)
             return;
 
-        var centerX = Math.max(0, Math.min(
-            snapGrid((root.width - 50) / 2),
-            Math.floor((root.width - 50) / 50) * 50
-        ));
-        var centerY = Math.max(0, Math.min(
-            snapGrid((root.height - 50) / 2),
-            Math.floor((root.height - 50) / 50) * 50
-        ));
-
-        // One-time clean layout: seed every currently registered control at screen centre.
-        // The marker prevents this reset from running again after the user arranges controls.
-        if (appSettings.initialLayoutVersion < 1) {
-            if (registeredControls.length === 0) {
-                geometryValidationTimer.restart();
-                return;
-            }
-
-            for (var resetIndex = 0; resetIndex < registeredControls.length; ++resetIndex) {
-                var resetItem = registeredControls[resetIndex];
-                resetItem.x = centerX;
-                resetItem.y = centerY;
-                resetItem.width = 50;
-                resetItem.height = 50;
-            }
-
-            savePosition();
-            appSettings.initialLayoutVersion = 1;
-            geometryValidated = true;
-            console.log("Initial clean touch layout created and saved.");
+        if (appSettings.initialLayoutVersion < 1 && registeredControls.length === 0) {
+            geometryValidationTimer.restart();
             return;
         }
 
+        var accepted = [];
         var changed = false;
+
+        // First launch: create a clean, non-overlapping layout on the usable grid.
+        if (appSettings.initialLayoutVersion < 1) {
+            for (var resetIndex = 0; resetIndex < registeredControls.length; ++resetIndex) {
+                var resetItem = registeredControls[resetIndex];
+                resetItem.width = gridSize;
+                resetItem.height = gridSize;
+                var resetPosition = findRandomFreePosition(resetItem, accepted);
+                if (resetPosition) {
+                    resetItem.x = resetPosition.x;
+                    resetItem.y = resetPosition.y;
+                    accepted.push(resetItem);
+                } else {
+                    resetItem.visible = false;
+                    console.warn("No free placement available for control:", resetItem.settingsKey);
+                }
+            }
+            savePosition();
+            appSettings.initialLayoutVersion = 1;
+            geometryValidated = true;
+            console.log("Initial non-overlapping touch layout created.");
+            return;
+        }
+
+        // Preserve valid saved placements. Relocate invalid, overlapping or reserved-zone
+        // placements into a randomly selected free grid position.
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
             var key = item.settingsKey;
             if (!key)
                 continue;
 
-            // Read the existing flat QSettings entries; no new config format is needed.
             var savedX = appSettings[key + "_X"];
             var savedY = appSettings[key + "_Y"];
             var savedWidth = appSettings[key + "_W"];
             var savedHeight = item.squareSettingsSize ? savedWidth : appSettings[key + "_H"];
 
-            var valid = savedWidth >= 50 && savedHeight >= 50
-                && savedX >= 0 && savedY >= 0
-                && savedX % 50 === 0 && savedY % 50 === 0
-                && savedWidth % 50 === 0 && savedHeight % 50 === 0
+            var valid = savedWidth >= gridSize && savedHeight >= gridSize
+                && savedX >= 0 && savedY >= reservedTopHeight
+                && savedX % gridSize === 0 && savedY % gridSize === 0
+                && savedWidth % gridSize === 0 && savedHeight % gridSize === 0
                 && savedX + savedWidth <= root.width
-                && savedY + savedHeight <= root.height;
+                && savedY + savedHeight <= root.height
+                && isAreaFree(item, savedX, savedY, savedWidth, savedHeight, accepted);
 
-            if (!valid) {
-                item.x = centerX;
-                item.y = centerY;
-                item.width = 50;
-                item.height = 50;
-                console.log("Reset invalid control geometry:", item.objectName || item.toString());
+            if (valid) {
+                item.x = savedX;
+                item.y = savedY;
+                item.width = savedWidth;
+                item.height = savedHeight;
+                accepted.push(item);
+                continue;
+            }
+
+            // Keep a valid size where possible; normalize invalid dimensions to the minimum.
+            item.width = savedWidth >= gridSize && savedWidth % gridSize === 0
+                ? savedWidth : gridSize;
+            item.height = savedHeight >= gridSize && savedHeight % gridSize === 0
+                ? savedHeight : gridSize;
+            var newPosition = findRandomFreePosition(item, accepted);
+            if (newPosition) {
+                item.x = newPosition.x;
+                item.y = newPosition.y;
+                item.visible = true;
+                accepted.push(item);
                 changed = true;
+                console.log("Relocated invalid/overlapping control:", key);
+            } else {
+                item.visible = false;
+                changed = true;
+                console.warn("No free placement available; control hidden:", key);
             }
         }
 
         geometryValidated = true;
         if (changed) {
             savePosition();
-            console.log("Invalid control geometry reset to the screen centre and saved.");
+            console.log("Invalid control geometry corrected and saved.");
         }
     }
 
@@ -275,10 +363,6 @@ Window {
 
         appSettings.rightStick_W = rightStick.width;
 
-        appSettings.btnMode_X = btnMode.x;
-        appSettings.btnMode_Y = btnMode.y;
-        appSettings.btnMode_W = btnMode.width;
-        appSettings.btnMode_H = btnMode.height;
         appSettings.btnExit_X = btnExit.x;
         appSettings.btnExit_Y = btnExit.y;
         appSettings.btnExit_W = btnExit.width;
@@ -497,11 +581,11 @@ Window {
         }
         RectangularGamepadButton {
             id: btnMode
-            settingsKey: "btnMode"
-            x: appSettings.btnMode_X > 0 ? appSettings.btnMode_X : root.width * 0.01
-            y: appSettings.btnMode_Y > 0 ? appSettings.btnMode_Y : root.height * 0.01
-            width: appSettings.btnMode_W > 0 ? appSettings.btnMode_W : 160
-            height: appSettings.btnMode_H > 0 ? appSettings.btnMode_H : 80
+            layoutReserved: true
+            x: (root.width - width) / 2
+            y: root.height * 0.15
+            width: 160
+            height: 80
             label: "Mode"
             mode: root.mode
             editorRoot: root
