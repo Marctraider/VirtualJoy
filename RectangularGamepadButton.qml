@@ -11,6 +11,11 @@ Button {
 
     signal buttonPressed()
     signal buttonReleased()
+    signal controlSelected()
+
+    property string controlType: ""
+    property string controlAction: ""
+    property bool isSelected: false
 
     property int mode: 0
     property var editorRoot
@@ -32,7 +37,7 @@ Button {
         color: "transparent"
         opacity: 0.6
         border.width: 2
-        border.color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
+        border.color: rectangularButton.isSelected ? "#f5c542" : rectangularButton.mode === 1 ? "#35c96f" : "gray"
     }
 
     contentItem: Text {
@@ -65,6 +70,7 @@ Button {
                 body.color = "white";
                 body.opacity = 1;
             } else {
+                if (!rectangularButton.layoutReserved) rectangularButton.controlSelected();
                 rectangularButton.pressSceneX = tp.sceneX;
                 rectangularButton.pressSceneY = tp.sceneY;
                 rectangularButton.editMoved = false;
