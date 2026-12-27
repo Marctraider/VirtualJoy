@@ -177,6 +177,24 @@ Window {
         hideGuides();
     }
 
+    function setSelectedShape(shape) {
+        var control = selectedControl;
+        if (!control || control.controlType === "leftStick" || control.controlType === "rightStick")
+            return;
+        if (shape !== "rect" && shape !== "circle") return;
+        if (shape === "circle" && control.width !== control.height) {
+            var diameter = Math.min(control.width, control.height);
+            if (!isAreaFree(control, control.x, control.y, diameter, diameter)) return;
+            control.width = diameter;
+            control.height = diameter;
+        }
+        control.displayShape = shape;
+        control.inputShape = shape === "circle" ? "ellipse" : "rect";
+        controlConfig.setValue(control.settingsKey + "_Shape", shape);
+        controlConfig.saveGeometry(control.settingsKey, control.x, control.y, control.width, control.height);
+        updateInputRegion();
+    }
+
     function controlLabel(entry) {
         if (entry.action === "leftStick") return "L";
         if (entry.action === "rightStick") return "R";
@@ -226,7 +244,8 @@ Window {
             controlAction: entry.action,
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
-            inputShape: entry.kind === "round" || entry.kind === "joystick" ? "ellipse" : "rect"
+            displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
+            inputShape: entry.kind === "joystick" || entry.shape === "circle" || (!entry.shape && entry.kind === "round") ? "ellipse" : "rect"
         };
         var component = entry.kind === "joystick" ? joystickComponent
                      : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
@@ -441,9 +460,25 @@ Window {
             enabled: root.selectedControl !== null
             onClicked: root.removeSelectedControl()
         }
+        Button {
+            x: 268; y: 3; width: 92; height: 34
+            text: "Rectangle"
+            enabled: root.selectedControl !== null
+                && root.selectedControl.controlType !== "leftStick"
+                && root.selectedControl.controlType !== "rightStick"
+            onClicked: root.setSelectedShape("rect")
+        }
+        Button {
+            x: 364; y: 3; width: 76; height: 34
+            text: "Circle"
+            enabled: root.selectedControl !== null
+                && root.selectedControl.controlType !== "leftStick"
+                && root.selectedControl.controlType !== "rightStick"
+            onClicked: root.setSelectedShape("circle")
+        }
         Text {
             anchors.left: parent.left
-            anchors.leftMargin: 275
+            anchors.leftMargin: 450
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
