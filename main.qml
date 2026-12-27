@@ -36,7 +36,7 @@ Window {
         overlayInput.setInteractiveRects(rectangles);
     }
 
-    // Controls can be moved/resized in the existing edit modes. Refreshing
+    // Controls can be moved/resized in Edit mode. Refreshing
     // the native input shape keeps click-through aligned with their geometry.
     Timer {
         interval: 100
