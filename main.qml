@@ -620,12 +620,12 @@ Window {
 
     Rectangle {
         visible: root.guidesVisible
-        x: root.guideX - 1; y: 0; width: 2; height: root.height
+        x: root.guideX - root.s(1); y: 0; width: root.s(2); height: root.height
         color: "#35c96f"; opacity: 0.9; z: 1000
     }
     Rectangle {
         visible: root.guidesVisible
-        x: 0; y: root.guideY - 1; width: root.width; height: 2
+        x: 0; y: root.guideY - root.s(1); width: root.width; height: root.s(2)
         color: "#35c96f"; opacity: 0.9; z: 1000
     }
 
