@@ -42,6 +42,8 @@ Button {
 
     contentItem: Text {
         id: rectangularButtonLabel
+        anchors.fill: parent
+        anchors.margins: 1
         text: "A"
         color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
         font.bold: true
@@ -49,8 +51,6 @@ Button {
         fontSizeMode: Text.Fit
         minimumPixelSize: 1
         wrapMode: Text.NoWrap
-        width: Math.max(0, parent.width - 2)
-        height: Math.max(0, parent.height - 2)
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
