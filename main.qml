@@ -583,7 +583,7 @@ Window {
             id: btnMode
             layoutReserved: true
             x: (root.width - width) / 2
-            y: root.height * 0.15
+            y: Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize
             width: 160
             height: 80
             label: "Mode"
