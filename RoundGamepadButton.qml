@@ -11,65 +11,28 @@ Button {
     signal buttonPressed()
     signal buttonReleased()
 
-    property real startX: 0
-    property real startY: 0
-
     property int mode: 0
-
-    //feedback of current mode by changing border color
-    onModeChanged: {
-        if(mode == 1) {
-            body.border.color = "red"
-            roundButtonLabel.color = "red"
-        } else if(mode == 2) {
-            body.border.color = "blue"
-            roundButtonLabel.color = "blue"
-        } else {
-            body.border.color = "gray"
-            roundButtonLabel.color = "gray"
-        }
-    }
-
-    function drag(tp) {
-        //function for drag functionality on move mode
-        console.log(tp.x);
-        let dx = tp.x - roundButton.startX
-        let dy = tp.y - roundButton.startY
-        roundButton.x += dx - roundButton.width / 2
-        roundButton.y += dy - roundButton.height / 2
-
-
-        // Update start position to new touch point for smooth dragging
-        //roundButton.startX = tp[0].x
-        //roundButton.startY = tp[0].y
-    }
-
-    function resize(tp) {
-        //funtion for resize funtionality on resize mode
-
-        let dx = tp.x - roundButton.startX
-        let dy = tp.y - roundButton.startY
-        if(dx > 50 && dy > 50) {
-            roundButton.width = dx
-
-            roundButton.height = dy
-        }
-    }
+    property bool resizing: false
+    property real pressSceneX: 0
+    property real pressSceneY: 0
+    property real initialX: 0
+    property real initialY: 0
+    property real initialWidth: 80
+    property real initialHeight: 80
 
     background: Rectangle {
-        color: "transparent"
-        opacity:0.6
         id: body
+        color: "transparent"
+        opacity: 0.6
         radius: width / 2
-        border.color: "gray"
+        border.color: roundButton.mode === 1 ? "#35c96f" : "gray"
         border.width: 4
     }
 
     contentItem: Text {
         id: roundButtonLabel
-        anchors.centerIn: parent
         text: "A"
-        color: "grey"
+        color: roundButton.mode === 1 ? "#35c96f" : "gray"
         font.bold: true
         font.pixelSize: 24
         width: parent.width
@@ -77,36 +40,67 @@ Button {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }
-     MultiPointTouchArea {
-            id: area
-            anchors.fill: parent
 
-            touchPoints: [
-                TouchPoint { id: tp1 },
-                TouchPoint { id: tp2 }
-            ]
+    MultiPointTouchArea {
+        id: area
+        anchors.fill: parent
+        touchPoints: [
+            TouchPoint { id: tp1 },
+            TouchPoint { id: tp2 }
+        ]
 
-            onTouchUpdated: {
-
-                var tp1 = area.touchPoints[0];
-                if(mode == 0) { //controls behaviour on different modes
-                    if (tp1.pressed || tp1.updated) {
-                      roundButton.buttonPressed();
-                      //feedback for touch
-                      body.color = "white"
-                      body.opacity = 1
-                    }
-                    else {
-                        roundButton.buttonReleased();
-                        body.color = "transparent"
-                        body.opacity = 0.6
-                    }
-                } else if(mode == 1) {
-                    drag(tp1);
-                } else {
-                    resize(tp1);
-                }
-
+        onPressed: {
+            var tp = area.touchPoints[0];
+            if (roundButton.mode === 0) {
+                roundButton.buttonPressed();
+                body.color = "white";
+                body.opacity = 1;
+            } else {
+                roundButton.pressSceneX = tp.sceneX;
+                roundButton.pressSceneY = tp.sceneY;
+                roundButton.initialX = roundButton.x;
+                roundButton.initialY = roundButton.y;
+                roundButton.initialWidth = roundButton.width;
+                roundButton.initialHeight = roundButton.height;
+                roundButton.resizing = tp.x >= roundButton.width - 30 && tp.y >= roundButton.height - 30;
             }
+        }
+
+        onTouchUpdated: {
+            var tp = area.touchPoints[0];
+            if (roundButton.mode === 1 && (tp.pressed || tp.updated)) {
+                var deltaX = tp.sceneX - roundButton.pressSceneX;
+                var deltaY = tp.sceneY - roundButton.pressSceneY;
+                if (roundButton.resizing) {
+                    roundButton.width = Math.max(48, roundButton.initialWidth + deltaX);
+                    roundButton.height = Math.max(48, roundButton.initialHeight + deltaY);
+                } else {
+                    roundButton.x = roundButton.initialX + deltaX;
+                    roundButton.y = roundButton.initialY + deltaY;
+                }
+            }
+        }
+
+        onReleased: {
+            if (roundButton.mode === 0) {
+                roundButton.buttonReleased();
+            }
+            body.color = "transparent";
+            body.opacity = 0.6;
+            roundButton.resizing = false;
+        }
+    }
+
+    Rectangle {
+        visible: roundButton.mode === 1
+        width: 20
+        height: 20
+        radius: 3
+        color: "#35c96f"
+        border.color: "white"
+        border.width: 1
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        z: 2
     }
 }
