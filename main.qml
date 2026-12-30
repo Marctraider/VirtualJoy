@@ -400,6 +400,13 @@ Window {
         controlConfig.setValue(selectedControl.settingsKey + "_RelativeSensitivity", safePercent);
     }
 
+    function setSelectedTouchpadPointerMode(mode) {
+        if (!selectedControl || selectedControl.controlType !== "touchpad") return;
+        if (mode !== "relative" && mode !== "absolute") return;
+        selectedControl.pointerMode = mode;
+        controlConfig.setValue(selectedControl.settingsKey + "_PointerMode", mode);
+    }
+
     function setSelectedTouchpadHoldButton(button) {
         if (!selectedControl || selectedControl.controlType !== "touchpad") return;
         if (button !== "none" && button !== "left" && button !== "right") return;
@@ -457,6 +464,7 @@ Window {
             axisMode: String(controlConfig.value(entry.id + "_AxisMode", "absolute")),
             relativeSensitivity: Number(controlConfig.value(entry.id + "_RelativeSensitivity", 100)),
             holdButton: String(controlConfig.value(entry.id + "_HoldButton", "none")),
+            pointerMode: String(controlConfig.value(entry.id + "_PointerMode", "relative")),
             sensitivity: Number(controlConfig.value(entry.id + "_Sensitivity", 100)),
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
@@ -500,6 +508,9 @@ Window {
             });
             control.mouseButtonChanged.connect(function(buttonCode, pressed) {
                 joystick.mouseButton(buttonCode, pressed ? 1 : 0);
+            });
+            control.absolutePositionChanged.connect(function(x, y, pressed) {
+                joystick.moveAbsoluteMouse(x, y, pressed);
             });
         } else if (entry.kind === "joystick") {
             control.joystickMoved.connect(function(dx, dy) {
@@ -846,23 +857,35 @@ Window {
             visible: root.selectedControl
                 && (root.selectedControl.controlType === "leftStick" || root.selectedControl.controlType === "rightStick"
                     || root.selectedControl.controlType === "touchpad")
-            anchors.right: parent.right
+            anchors.right: holdButtonBox.visible ? holdButtonBox.left : parent.right
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
             width: root.s(112)
             model: root.selectedControl && root.selectedControl.controlType === "touchpad"
-                ? ["Hold off", "Hold L", "Hold R"] : ["Absolute", "Relative"]
+                ? ["Relative", "Absolute"] : ["Absolute", "Relative"]
             currentIndex: !root.selectedControl ? 0
                 : root.selectedControl.controlType === "touchpad"
-                    ? (root.selectedControl.holdButton === "left" ? 1 : root.selectedControl.holdButton === "right" ? 2 : 0)
+                    ? (root.selectedControl.pointerMode === "absolute" ? 1 : 0)
                     : (root.selectedControl.axisMode === "relative" ? 1 : 0)
             onActivated: {
                 if (!root.selectedControl) return;
                 if (root.selectedControl.controlType === "touchpad")
-                    root.setSelectedTouchpadHoldButton(currentIndex === 1 ? "left" : currentIndex === 2 ? "right" : "none");
+                    root.setSelectedTouchpadPointerMode(currentIndex === 1 ? "absolute" : "relative");
                 else
                     root.setSelectedJoystickAxisMode(currentIndex === 1 ? "relative" : "absolute");
             }
+        }
+        ComboBox {
+            id: holdButtonBox
+            visible: root.selectedControl && root.selectedControl.controlType === "touchpad"
+            anchors.right: parent.right
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.s(100)
+            model: ["Hold off", "Hold L", "Hold R"]
+            currentIndex: !root.selectedControl ? 0
+                : (root.selectedControl.holdButton === "left" ? 1 : root.selectedControl.holdButton === "right" ? 2 : 0)
+            onActivated: root.setSelectedTouchpadHoldButton(currentIndex === 1 ? "left" : currentIndex === 2 ? "right" : "none")
         }
         Text {
             id: sensitivityLabel
