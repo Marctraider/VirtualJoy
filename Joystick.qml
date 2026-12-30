@@ -25,6 +25,10 @@ Item {
     property bool touchActive: false
     property bool atMaximum: false
     property real deadzonePercent: 0
+    property string axisMode: "absolute"
+    property real relativeSensitivity: 100
+    property real lastRelativeX: 0
+    property real lastRelativeY: 0
     property real pressSceneX: 0
     property real pressSceneY: 0
     property real initialX: 0
@@ -136,8 +140,13 @@ Item {
 
                         knob.x = base.width / 2 + adjustedDx - knob.width / 2;
                         knob.y = base.height / 2 + adjustedDy - knob.height / 2;
-                        stick.joystickMoved(maxDist > 0 ? (adjustedDx / maxDist) * 32767 : 0,
-                                            maxDist > 0 ? (adjustedDy / maxDist) * 32767 : 0);
+                        if (stick.axisMode === "relative") {
+                            stick.lastRelativeX = maxDist > 0 ? adjustedDx / maxDist : 0;
+                            stick.lastRelativeY = maxDist > 0 ? adjustedDy / maxDist : 0;
+                        } else {
+                            stick.joystickMoved(maxDist > 0 ? (adjustedDx / maxDist) * 32767 : 0,
+                                                maxDist > 0 ? (adjustedDy / maxDist) * 32767 : 0);
+                        }
                     }
                 } else if (tp.pressed || tp.updated) {
                     var deltaX = tp.sceneX - stick.pressSceneX;
@@ -158,6 +167,8 @@ Item {
                 if (stick.mode === 0) {
                     stick.touchActive = false;
                     stick.atMaximum = false;
+                    stick.lastRelativeX = 0;
+                    stick.lastRelativeY = 0;
                     knob.x = base.width / 2 - knob.width / 2;
                     knob.y = base.height / 2 - knob.height / 2;
                     stick.joystickMoved(0, 0);
@@ -182,9 +193,22 @@ Item {
         }
     }
 
+    Timer {
+        interval: 16
+        repeat: true
+        running: stick.mode === 0 && stick.touchActive && stick.axisMode === "relative"
+        onTriggered: {
+            if (stick.lastRelativeX === 0 && stick.lastRelativeY === 0) return;
+            var scale = stick.relativeSensitivity / 100;
+            stick.joystickMoved(stick.lastRelativeX * 7 * scale, stick.lastRelativeY * 7 * scale);
+        }
+    }
+
     onModeChanged: {
         if (mode !== 0) {
             centerKnob();
+            lastRelativeX = 0;
+            lastRelativeY = 0;
             joystickMoved(0, 0);
         }
     }
