@@ -15,6 +15,8 @@ public:
     Q_INVOKABLE void moveAxisXY(int x, int y);
     Q_INVOKABLE void moveAxisRXY(int x, int y);
     Q_INVOKABLE void button( int code, int value);
+    Q_INVOKABLE void moveMouse(int dx, int dy);
+    Q_INVOKABLE void mouseButton(int code, int value);
 
 private:
     int uinput_fd;
