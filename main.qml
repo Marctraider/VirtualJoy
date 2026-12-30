@@ -104,7 +104,8 @@ Window {
             if (!control || !control.visible) continue;
             var point = control.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: point.x, y: point.y, width: control.width, height: control.height,
-                              shape: control.inputShape || "rect", inset: 2 });
+                              shape: control.inputShape || "rect", inset: 2,
+                              id: control === btnMode ? "mode" : "" });
         }
         if (editorToolbar.visible) {
             var barPoint = editorToolbar.mapToItem(root.contentItem, 0, 0);
