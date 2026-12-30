@@ -80,6 +80,9 @@ Window {
     // scaling as a smaller logical window, so this naturally produces the
     // same physical control size without a second DPR division.
     readonly property real effectiveUiScale: Math.min(width / 1920, height / 1200)
+    // Child controls use editorRoot.uiScale for touch thresholds and resize handles.
+    // Keep this compatibility property tied to the unified effective scale.
+    readonly property real uiScale: effectiveUiScale
     property real appliedUiScale: 1
     readonly property real gridSize: 40 * effectiveUiScale
     readonly property real reservedTopHeight: 40 * effectiveUiScale
