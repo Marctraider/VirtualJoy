@@ -535,7 +535,7 @@ Window {
             }
             controlConfig.setValue("initialLayoutVersion", 1);
             savePosition();
-            qInfo("VirtualJoy geometry validated (first layout)");
+            console.info("VirtualJoy geometry validated (first layout)");
             geometryValidated = true;
             updateInputRegion();
             return;
@@ -583,7 +583,7 @@ Window {
             }
             changed = true;
         }
-        qInfo() << "VirtualJoy geometry validated:" << "mode=" << btnMode.x << btnMode.y << btnMode.width << btnMode.height;
+        console.info("VirtualJoy geometry validated: Mode", btnMode.x, btnMode.y, btnMode.width, btnMode.height);
         geometryValidated = true;
         if (changed) savePosition();
         updateInputRegion();
