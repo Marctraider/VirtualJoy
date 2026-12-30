@@ -386,6 +386,27 @@ Window {
         controlConfig.setValue(selectedControl.settingsKey + "_Sensitivity", safePercent);
     }
 
+    function setSelectedJoystickAxisMode(mode) {
+        if (!selectedControl || (selectedControl.controlType !== "leftStick" && selectedControl.controlType !== "rightStick")) return;
+        if (mode !== "absolute" && mode !== "relative") return;
+        selectedControl.axisMode = mode;
+        controlConfig.setValue(selectedControl.settingsKey + "_AxisMode", mode);
+    }
+
+    function setSelectedJoystickRelativeSensitivity(percent) {
+        if (!selectedControl || (selectedControl.controlType !== "leftStick" && selectedControl.controlType !== "rightStick")) return;
+        var safePercent = Math.max(10, Math.min(300, Math.round(percent / 10) * 10));
+        selectedControl.relativeSensitivity = safePercent;
+        controlConfig.setValue(selectedControl.settingsKey + "_RelativeSensitivity", safePercent);
+    }
+
+    function setSelectedTouchpadHoldButton(button) {
+        if (!selectedControl || selectedControl.controlType !== "touchpad") return;
+        if (button !== "none" && button !== "left" && button !== "right") return;
+        selectedControl.holdButton = button;
+        controlConfig.setValue(selectedControl.settingsKey + "_HoldButton", button);
+    }
+
     function setSelectedJoystickDeadzone(percent) {
         if (!selectedControl
                 || (selectedControl.controlType !== "leftStick" && selectedControl.controlType !== "rightStick"))
@@ -433,6 +454,9 @@ Window {
             keyboardModifiers: entry.modifiers || [],
             glyph: controlConfig.value(entry.id + "_Glyph", ""),
             deadzonePercent: Number(controlConfig.value(entry.id + "_Deadzone", 0)),
+            axisMode: String(controlConfig.value(entry.id + "_AxisMode", "absolute")),
+            relativeSensitivity: Number(controlConfig.value(entry.id + "_RelativeSensitivity", 100)),
+            holdButton: String(controlConfig.value(entry.id + "_HoldButton", "none")),
             sensitivity: Number(controlConfig.value(entry.id + "_Sensitivity", 100)),
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
@@ -474,9 +498,13 @@ Window {
                 joystick.mouseButton(buttonCode, 1);
                 joystick.mouseButton(buttonCode, 0);
             });
+            control.mouseButtonChanged.connect(function(buttonCode, pressed) {
+                joystick.mouseButton(buttonCode, pressed ? 1 : 0);
+            });
         } else if (entry.kind === "joystick") {
             control.joystickMoved.connect(function(dx, dy) {
-                if (entry.action === "leftStick") joystick.moveAxisXY(dx, dy);
+                if (control.axisMode === "relative") joystick.moveMouse(Math.round(dx * control.relativeSensitivity / 100), Math.round(dy * control.relativeSensitivity / 100));
+                else if (entry.action === "leftStick") joystick.moveAxisXY(dx, dy);
                 else joystick.moveAxisRXY(dx, dy);
             });
         } else {
@@ -813,6 +841,29 @@ Window {
                 root.modifierMenuOpen = !root.modifierMenuOpen;
             }
         }
+        ComboBox {
+            id: controlModeBox
+            visible: root.selectedControl
+                && (root.selectedControl.controlType === "leftStick" || root.selectedControl.controlType === "rightStick"
+                    || root.selectedControl.controlType === "touchpad")
+            anchors.right: parent.right
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.s(112)
+            model: root.selectedControl && root.selectedControl.controlType === "touchpad"
+                ? ["Hold off", "Hold L", "Hold R"] : ["Absolute", "Relative"]
+            currentIndex: !root.selectedControl ? 0
+                : root.selectedControl.controlType === "touchpad"
+                    ? (root.selectedControl.holdButton === "left" ? 1 : root.selectedControl.holdButton === "right" ? 2 : 0)
+                    : (root.selectedControl.axisMode === "relative" ? 1 : 0)
+            onActivated: {
+                if (!root.selectedControl) return;
+                if (root.selectedControl.controlType === "touchpad")
+                    root.setSelectedTouchpadHoldButton(currentIndex === 1 ? "left" : currentIndex === 2 ? "right" : "none");
+                else
+                    root.setSelectedJoystickAxisMode(currentIndex === 1 ? "relative" : "absolute");
+            }
+        }
         Text {
             id: sensitivityLabel
             visible: root.selectedControl && root.selectedControl.controlType === "touchpad"
@@ -826,10 +877,10 @@ Window {
         Slider {
             id: sensitivitySlider
             visible: sensitivityLabel.visible
-            anchors.right: parent.right
+            anchors.right: controlModeBox.left
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
-            width: root.s(150)
+            width: root.s(130)
             from: 10
             to: 300
             stepSize: 10
@@ -840,6 +891,7 @@ Window {
             id: deadzoneLabel
             visible: root.selectedControl
                 && (root.selectedControl.controlType === "leftStick" || root.selectedControl.controlType === "rightStick")
+                && root.selectedControl.axisMode === "absolute"
             anchors.right: deadzoneSlider.left
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
@@ -850,10 +902,10 @@ Window {
         Slider {
             id: deadzoneSlider
             visible: deadzoneLabel.visible
-            anchors.right: parent.right
+            anchors.right: controlModeBox.left
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
-            width: root.s(150)
+            width: root.s(110)
             from: 0
             to: 30
             stepSize: 1
@@ -861,9 +913,37 @@ Window {
             onMoved: root.setSelectedJoystickDeadzone(value)
         }
         Text {
+            id: relativeSensitivityLabel
+            visible: root.selectedControl
+                && (root.selectedControl.controlType === "leftStick" || root.selectedControl.controlType === "rightStick")
+                && root.selectedControl.axisMode === "relative"
+            anchors.right: relativeSensitivitySlider.left
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Sensitivity: " + (root.selectedControl ? root.selectedControl.relativeSensitivity : 100) + "%"
+            color: "#d8dee9"
+            font.pixelSize: root.s(13)
+        }
+        Slider {
+            id: relativeSensitivitySlider
+            visible: relativeSensitivityLabel.visible
+            anchors.right: controlModeBox.left
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.s(110)
+            from: 10
+            to: 300
+            stepSize: 10
+            value: root.selectedControl ? root.selectedControl.relativeSensitivity : 100
+            onMoved: root.setSelectedJoystickRelativeSensitivity(value)
+        }
+        Text {
             anchors.left: modifiersButton.right
             anchors.leftMargin: root.s(12)
-            anchors.right: sensitivityLabel.visible ? sensitivityLabel.left : (deadzoneLabel.visible ? deadzoneLabel.left : parent.right)
+            anchors.right: controlModeBox.visible
+                ? (sensitivityLabel.visible ? sensitivityLabel.left : deadzoneLabel.visible ? deadzoneLabel.left
+                    : relativeSensitivityLabel.visible ? relativeSensitivityLabel.left : controlModeBox.left)
+                : parent.right
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
