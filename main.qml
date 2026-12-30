@@ -686,7 +686,7 @@ Window {
 
             padding: root.s(4)
             id: addButton
-            x: root.s(8); y: root.s(3); width: root.s(112); height: root.s(34)
+            x: root.s(8); y: root.s(3); width: implicitWidth; height: root.s(34)
             text: "Add element"
             font.pointSize: 10
             onClicked: {
@@ -701,16 +701,18 @@ Window {
             }
         }
         Button {
+            id: removeButton
             padding: root.s(4)
-            x: root.s(128); y: root.s(3); width: root.s(132); height: root.s(34)
+            x: addButton.x + addButton.width + root.s(8); y: root.s(3); width: implicitWidth; height: root.s(34)
             text: "Remove element"
             font.pointSize: 10
             enabled: root.selectedControl !== null
             onClicked: root.removeSelectedControl()
         }
         Button {
+            id: shapeButton
             padding: root.s(4)
-            x: root.s(268); y: root.s(3); width: root.s(92); height: root.s(34)
+            x: removeButton.x + removeButton.width + root.s(8); y: root.s(3); width: implicitWidth; height: root.s(34)
             text: "Shape"
             font.pointSize: 10
             enabled: root.selectedControl !== null
@@ -724,8 +726,9 @@ Window {
             }
         }
         Button {
+            id: opacityButton
             padding: root.s(4)
-            x: root.s(370); y: root.s(3); width: root.s(96); height: root.s(34)
+            x: shapeButton.x + shapeButton.width + root.s(8); y: root.s(3); width: implicitWidth; height: root.s(34)
             text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
             font.pointSize: 10
             onClicked: {
@@ -735,8 +738,9 @@ Window {
             }
         }
         Button {
+            id: glyphButton
             padding: root.s(4)
-            x: root.s(584); y: root.s(3); width: root.s(76); height: root.s(34)
+            x: root.s(584); y: root.s(3); width: implicitWidth; height: root.s(34)
             text: "Glyph"
             font.pointSize: 10
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
@@ -747,8 +751,9 @@ Window {
             }
         }
         Button {
+            id: modifiersButton
             padding: root.s(4)
-            x: root.s(668); y: root.s(3); width: root.s(104); height: root.s(34)
+            x: glyphButton.x + glyphButton.width + root.s(8); y: root.s(3); width: implicitWidth; height: root.s(34)
             text: "Modifiers"
             font.pointSize: 10
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
