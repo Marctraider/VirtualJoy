@@ -22,6 +22,7 @@ public:
     Q_INVOKABLE void moveAbsoluteMouse(int x, int y, bool pressed);
     Q_INVOKABLE void keyboardKey(int code, bool pressed);
     Q_INVOKABLE void keyboardChordTap(int firstCode, int secondCode);
+    Q_INVOKABLE void keyboardChordTap3(int firstCode, int secondCode, int thirdCode);
     Q_INVOKABLE void keyboardKeyByName(const QString &key, bool pressed);
     Q_INVOKABLE void steamChord(int buttonCode);
 
