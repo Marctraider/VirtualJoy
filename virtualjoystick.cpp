@@ -6,9 +6,10 @@
 #include <iostream>
 #include <QDebug>
 #include <algorithm>
+#include <linux/input-event-codes.h>
 
 
-VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mouse_fd(-1) {
+VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mouse_fd(-1), keyboard_fd(-1) {
    uinput_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
     if(uinput_fd < 0) {
         perror("open");
@@ -31,6 +32,7 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_Y);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_START);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_SELECT);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_MODE);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_UP);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_DOWN);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_LEFT);
@@ -97,11 +99,36 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
             absolute_mouse_fd = -1;
         }
     }
+    // A keyboard uinput device supplies SteamOS shortcuts (Shift+Tab, Steam+X).
+    keyboard_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (keyboard_fd >= 0) {
+        ioctl(keyboard_fd, UI_SET_EVBIT, EV_KEY);
+        ioctl(keyboard_fd, UI_SET_EVBIT, EV_SYN);
+        ioctl(keyboard_fd, UI_SET_KEYBIT, KEY_LEFTSHIFT);
+        ioctl(keyboard_fd, UI_SET_KEYBIT, KEY_TAB);
+        ioctl(keyboard_fd, UI_SET_KEYBIT, KEY_X);
+        struct uinput_user_dev keyboard{};
+        snprintf(keyboard.name, UINPUT_MAX_NAME_SIZE, "VirtualJoy System Keyboard");
+        keyboard.id.bustype = BUS_USB;
+        keyboard.id.vendor = 0x1234;
+        keyboard.id.product = 0x5680;
+        keyboard.id.version = 1;
+        if (write(keyboard_fd, &keyboard, sizeof(keyboard)) == sizeof(keyboard))
+            ioctl(keyboard_fd, UI_DEV_CREATE);
+        else {
+            close(keyboard_fd);
+            keyboard_fd = -1;
+        }
+    }
     sleep(1);
 }
 
 
 VirtualJoystick::~VirtualJoystick() {
+    if (keyboard_fd >= 0) {
+        ioctl(keyboard_fd, UI_DEV_DESTROY);
+        close(keyboard_fd);
+    }
     if (absolute_mouse_fd >= 0) {
         ioctl(absolute_mouse_fd, UI_DEV_DESTROY);
         close(absolute_mouse_fd);
@@ -143,6 +170,19 @@ void VirtualJoystick::moveMouse(int dx, int dy) {
     if (dx != 0) emit_event(EV_REL, REL_X, dx);
     if (dy != 0) emit_event(EV_REL, REL_Y, dy);
     emit_event(EV_SYN, SYN_REPORT, 0);
+}
+
+void VirtualJoystick::keyboardKey(int code, bool pressed) {
+    if (keyboard_fd < 0) return;
+    struct input_event ev{};
+    ev.type = EV_KEY;
+    ev.code = static_cast<uint16_t>(code);
+    ev.value = pressed ? 1 : 0;
+    write(keyboard_fd, &ev, sizeof(ev));
+    ev.type = EV_SYN;
+    ev.code = SYN_REPORT;
+    ev.value = 0;
+    write(keyboard_fd, &ev, sizeof(ev));
 }
 
 void VirtualJoystick::moveAbsoluteMouse(int x, int y, bool pressed) {
