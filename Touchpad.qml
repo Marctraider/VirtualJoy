@@ -12,7 +12,7 @@ Item {
     property string label: "Touchpad"
     property real sensitivity: 100
     property string holdButton: "none"
-    property real holdDurationSeconds: 1.0
+    property int holdDurationMs: 250
     property string pointerMode: "relative"
     property int heldButtonCode: 0
     property bool isSelected: false
@@ -118,7 +118,7 @@ Item {
 
     Timer {
         id: holdTimer
-        interval: Math.round(touchpad.holdDurationSeconds * 1000)
+        interval: touchpad.holdDurationMs
         repeat: false
         onTriggered: {
             if (!touchpad.touchActive || touchpad.holdButton === "none" || touchpad.heldButtonCode !== 0) return;
