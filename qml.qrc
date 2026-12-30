@@ -5,6 +5,7 @@
         <file>Joystick.qml</file>
         <file>RoundGamepadButton.qml</file>
         <file>RectangularGamepadButton.qml</file>
+        <file>Touchpad.qml</file>
         <file>ButtonCodes.qml</file>
     </qresource>
 </RCC>
