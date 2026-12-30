@@ -27,6 +27,7 @@ public:
 private:
     int uinput_fd;
     int absolute_mouse_fd;
+    int relative_mouse_fd;
     int keyboard_fd;
     void emit_event(uint16_t type, uint16_t code, int32_t value);
     void startNextSteamChord();
