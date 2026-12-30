@@ -740,7 +740,7 @@ Window {
         Button {
             id: glyphButton
             padding: root.s(4)
-            x: root.s(584); y: root.s(3); width: implicitWidth; height: root.s(34)
+            x: opacityButton.x + opacityButton.width + root.s(8); y: root.s(3); width: implicitWidth; height: root.s(34)
             text: "Glyph"
             font.pointSize: 10
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
@@ -765,8 +765,8 @@ Window {
             }
         }
         Text {
-            anchors.left: parent.left
-            anchors.leftMargin: root.s(780)
+            anchors.left: modifiersButton.right
+            anchors.leftMargin: root.s(12)
             anchors.right: parent.right
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
