@@ -78,9 +78,8 @@ Window {
     // Keep the normal surface scale independent of KDE desktop scaling.
     // Only the KDE session path applies the additional desktop-DPR correction.
     readonly property real uiScale: Math.min(width / 800, height / 480)
-    readonly property real effectiveUiScale: uiScale / (kdeSession ? kdeScaleFactor : 1)
     property real kdeScaleFactor: 1
-    readonly property real effectiveUiScale: effectiveUiScale / (kdeSession ? kdeScaleFactor : 1)
+    readonly property real effectiveUiScale: uiScale / (kdeSession ? kdeScaleFactor : 1)
     property real appliedUiScale: 1
     readonly property real gridSize: 40 * effectiveUiScale
     readonly property real reservedTopHeight: 40 * effectiveUiScale
