@@ -12,6 +12,7 @@ Item {
     property string label: "Touchpad"
     property real sensitivity: 100
     property string holdButton: "none"
+    property string pointerMode: "relative"
     property int heldButtonCode: 0
     property bool isSelected: false
     property string controlType: "touchpad"
@@ -48,6 +49,7 @@ Item {
     signal cursorMoved(int dx, int dy)
     signal mouseClickRequested(int buttonCode)
     signal mouseButtonChanged(int buttonCode, bool pressed)
+    signal absolutePositionChanged(int x, int y, bool pressed)
     signal controlSelected()
 
     function pressedCount() {
@@ -65,6 +67,10 @@ Item {
             touchActive = true;
             heldButtonCode = holdButton === "left" ? 272 : holdButton === "right" ? 273 : 0;
             if (heldButtonCode !== 0) mouseButtonChanged(heldButtonCode, true);
+            if (pointerMode === "absolute") {
+                var absolutePoint = area.touchPoints[0];
+                absolutePositionChanged(Math.round(absolutePoint.x / width * 1919), Math.round(absolutePoint.y / height * 1199), true);
+            }
             maximumTouchCount = count;
             totalTouchTravel = 0;
             var point = area.touchPoints[0];
@@ -87,9 +93,10 @@ Item {
         if (pressedCount() > 0) return;
         if (touchActive) {
             var tapLimit = 18 * uiScale;
+            if (pointerMode === "absolute") absolutePositionChanged(Math.round(lastTouchX / width * 1919), Math.round(lastTouchY / height * 1199), false);
             if (heldButtonCode !== 0) {
                 mouseButtonChanged(heldButtonCode, false);
-            } else if (totalTouchTravel <= tapLimit) {
+            } else if (pointerMode === "relative" && totalTouchTravel <= tapLimit) {
                 if (maximumTouchCount === 1)
                     mouseClickRequested(272);
                 else if (maximumTouchCount >= 2)
@@ -203,6 +210,10 @@ Item {
             touchpad.lastTouchX = point.x;
             touchpad.lastTouchY = point.y;
             touchpad.totalTouchTravel += Math.abs(dx) + Math.abs(dy);
+            if (touchpad.pointerMode === "absolute") {
+                touchpad.absolutePositionChanged(Math.round(point.x / touchpad.width * 1919), Math.round(point.y / touchpad.height * 1199), true);
+                return;
+            }
             var scaledX = dx * touchpad.sensitivity / 100 + touchpad.fractionalX;
             var scaledY = dy * touchpad.sensitivity / 100 + touchpad.fractionalY;
             var outputX = Math.round(scaledX);
@@ -228,6 +239,7 @@ Item {
             touchpad.resizing = false;
             touchpad.fractionalX = 0;
             touchpad.fractionalY = 0;
+            if (touchpad.pointerMode === "absolute") touchpad.absolutePositionChanged(Math.round(touchpad.lastTouchX / touchpad.width * 1919), Math.round(touchpad.lastTouchY / touchpad.height * 1199), false);
             if (touchpad.heldButtonCode !== 0)
                 touchpad.mouseButtonChanged(touchpad.heldButtonCode, false);
             touchpad.heldButtonCode = 0;
