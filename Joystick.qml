@@ -106,15 +106,6 @@ Item {
                         var maxDist = knob.maxDist;
                         var deadzone = maxDist * Math.max(0, Math.min(30, stick.deadzonePercent)) / 100;
                         stick.atMaximum = distance >= maxDist;
-                        var clampedDx = dx;
-                        var clampedDy = dy;
-
-                        if (distance > maxDist) {
-                            var angle = Math.atan2(dy, dx);
-                            clampedDx = Math.cos(angle) * maxDist;
-                            clampedDy = Math.sin(angle) * maxDist;
-                        }
-
                         // Keep the output neutral inside the deadzone, then remap
                         // the remaining travel smoothly to the full axis range.
                         var adjustedDx = 0;
@@ -122,9 +113,8 @@ Item {
                         if (distance > deadzone && maxDist > deadzone) {
                             var adjustedDistance = Math.min(maxDist,
                                 ((Math.min(distance, maxDist) - deadzone) / (maxDist - deadzone)) * maxDist);
-                            var scale = adjustedDistance / distance;
-                            adjustedDx = clampedDx * scale;
-                            adjustedDy = clampedDy * scale;
+                            adjustedDx = (dx / distance) * adjustedDistance;
+                            adjustedDy = (dy / distance) * adjustedDistance;
                         }
 
                         knob.x = base.width / 2 + adjustedDx - knob.width / 2;
