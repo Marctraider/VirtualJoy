@@ -56,7 +56,7 @@ Button {
         text: rectangularButton.glyph.length > 0 ? rectangularButton.glyph : rectangularButton.label
         color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
         font.bold: true
-        font.pixelSize: Math.max(rectangularButton.uiScale, Math.min(24 * rectangularButton.uiScale, Math.min(rectangularButton.width, rectangularButton.height) * 0.55))
+        font.pixelSize: Math.max(rectangularButton.uiScale, Math.min(rectangularButton.width, rectangularButton.height) * 0.55)
         fontSizeMode: Text.Fit
         minimumPixelSize: 1
         wrapMode: Text.WordWrap
