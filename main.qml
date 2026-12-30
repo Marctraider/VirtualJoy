@@ -890,6 +890,7 @@ Window {
         Text {
             id: sensitivityLabel
             visible: root.selectedControl && root.selectedControl.controlType === "touchpad"
+                && root.selectedControl.pointerMode === "relative"
             anchors.right: sensitivitySlider.left
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
