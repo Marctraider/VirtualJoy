@@ -535,6 +535,7 @@ Window {
             controlConfig.setValue("initialLayoutVersion", 1);
             savePosition();
             geometryValidated = true;
+            updateInputRegion();
             return;
         }
 
@@ -582,6 +583,7 @@ Window {
         }
         geometryValidated = true;
         if (changed) savePosition();
+        updateInputRegion();
     }
 
     Timer {
@@ -678,7 +680,7 @@ Window {
             id: addButton
             x: root.s(8); y: root.s(3); width: root.s(112); height: root.s(34)
             text: "Add element"
-            font.pixelSize: root.s(14)
+            font.pointSize: 10
             onClicked: {
                 root.shapeMenuOpen = false;
                 root.opacityMenuOpen = false;
@@ -694,7 +696,7 @@ Window {
             padding: root.s(4)
             x: root.s(128); y: root.s(3); width: root.s(132); height: root.s(34)
             text: "Remove element"
-            font.pixelSize: root.s(14)
+            font.pointSize: 10
             enabled: root.selectedControl !== null
             onClicked: root.removeSelectedControl()
         }
@@ -702,7 +704,7 @@ Window {
             padding: root.s(4)
             x: root.s(268); y: root.s(3); width: root.s(92); height: root.s(34)
             text: "Shape"
-            font.pixelSize: root.s(14)
+            font.pointSize: 10
             enabled: root.selectedControl !== null
                 && root.selectedControl.controlType !== "leftStick"
                 && root.selectedControl.controlType !== "rightStick"
@@ -717,7 +719,7 @@ Window {
             padding: root.s(4)
             x: root.s(370); y: root.s(3); width: root.s(96); height: root.s(34)
             text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
-            font.pixelSize: root.s(14)
+            font.pointSize: 10
             onClicked: {
                 root.addMenuOpen = false;
                 root.shapeMenuOpen = false;
@@ -728,7 +730,7 @@ Window {
             padding: root.s(4)
             x: root.s(584); y: root.s(3); width: root.s(76); height: root.s(34)
             text: "Glyph"
-            font.pixelSize: root.s(14)
+            font.pointSize: 10
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
             onClicked: {
                 root.addMenuOpen = false;
@@ -740,7 +742,7 @@ Window {
             padding: root.s(4)
             x: root.s(668); y: root.s(3); width: root.s(104); height: root.s(34)
             text: "Modifiers"
-            font.pixelSize: root.s(14)
+            font.pointSize: 10
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
             onClicked: {
                 root.addMenuOpen = false;
@@ -811,7 +813,7 @@ Window {
                 width: parent.width
                 height: root.s(34)
                 text: "Circular"
-                font.pixelSize: root.s(14)
+                font.pointSize: 10
                 onClicked: {
                     root.setSelectedShape("circle");
                     root.shapeMenuOpen = false;
@@ -822,7 +824,7 @@ Window {
                 width: parent.width
                 height: root.s(34)
                 text: "Square"
-                font.pixelSize: root.s(14)
+                font.pointSize: 10
                 onClicked: {
                     root.setSelectedShape("rect");
                     root.shapeMenuOpen = false;
@@ -850,7 +852,7 @@ Window {
                 width: parent.width
                 height: root.s(32)
                 text: "Gamepad  ›"
-                font.pixelSize: root.s(14)
+                font.pointSize: 10
                 onClicked: {
                     root.keyboardMenuOpen = false;
                     root.gamepadMenuOpen = !root.gamepadMenuOpen;
@@ -861,7 +863,7 @@ Window {
                 width: parent.width
                 height: root.s(32)
                 text: "Keyboard  ›"
-                font.pixelSize: root.s(14)
+                font.pointSize: 10
                 onClicked: {
                     root.gamepadMenuOpen = false;
                     root.keyboardMenuOpen = !root.keyboardMenuOpen;
@@ -895,7 +897,7 @@ Window {
                         width: gamepadColumn.width
                         height: root.s(34)
                         text: modelData.label
-                        font.pixelSize: root.s(14)
+                        font.pointSize: 10
                         onClicked: root.addControl(modelData.id)
                     }
                 }
@@ -928,7 +930,7 @@ Window {
                         width: keyboardColumn.width
                         height: root.s(32)
                         text: modelData
-                        font.pixelSize: root.s(14)
+                        font.pointSize: 10
                         onClicked: root.addKeyboardControl(modelData)
                     }
                 }
@@ -969,7 +971,7 @@ Window {
                 width: parent.width
                 height: root.s(30)
                 text: "Use text label"
-                font.pixelSize: root.s(14)
+                font.pointSize: 10
                 onClicked: root.setSelectedGlyph("")
             }
         }
@@ -1010,7 +1012,7 @@ Window {
                 width: parent.width
                 height: root.s(30)
                 text: "Done"
-                font.pixelSize: root.s(14)
+                font.pointSize: 10
                 onClicked: root.modifierMenuOpen = false
             }
         }
