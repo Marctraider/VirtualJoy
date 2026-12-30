@@ -6,6 +6,7 @@
 #include <iostream>
 #include <QDebug>
 #include <algorithm>
+#include <QTimer>
 #include <linux/input-event-codes.h>
 
 
@@ -183,6 +184,25 @@ void VirtualJoystick::keyboardKey(int code, bool pressed) {
     ev.code = SYN_REPORT;
     ev.value = 0;
     write(keyboard_fd, &ev, sizeof(ev));
+}
+
+
+void VirtualJoystick::steamChord(int buttonCode) {
+    if (uinput_fd < 0 || (buttonCode != BTN_A && buttonCode != BTN_X))
+        return;
+
+    // Steam shortcuts are edge-sensitive. Send Guide first, then the
+    // secondary gamepad button, and release them in reverse order.
+    button(BTN_MODE, 1);
+    QTimer::singleShot(80, this, [this, buttonCode]() {
+        button(buttonCode, 1);
+        QTimer::singleShot(120, this, [this, buttonCode]() {
+            button(buttonCode, 0);
+            QTimer::singleShot(60, this, [this]() {
+                button(BTN_MODE, 0);
+            });
+        });
+    });
 }
 
 void VirtualJoystick::moveAbsoluteMouse(int x, int y, bool pressed) {
