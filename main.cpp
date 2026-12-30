@@ -55,11 +55,23 @@ int main(int argc, char *argv[])
     ControlConfig controlConfig;
     const QString desktopSession = qEnvironmentVariable("XDG_CURRENT_DESKTOP");
     const QString desktopName = qEnvironmentVariable("DESKTOP_SESSION");
-    const bool kdeSession = qEnvironmentVariableIsSet("KDE_FULL_SESSION")
-        || desktopSession.contains("KDE", Qt::CaseInsensitive)
-        || desktopName.contains("plasma", Qt::CaseInsensitive);
+
+    // Steam Game Mode inherits parts of the desktop environment. Explicitly
+    // identify Gamescope first so inherited KDE variables cannot enable the
+    // desktop-only scaling compensation inside Game Mode.
+    const bool gamescopeSession =
+        desktopSession.contains("gamescope", Qt::CaseInsensitive)
+        || qEnvironmentVariableIsSet("GAMESCOPE_WAYLAND_DISPLAY");
+    const bool kdeSession = !gamescopeSession
+        && (qEnvironmentVariableIsSet("KDE_FULL_SESSION")
+            || desktopSession.contains("KDE", Qt::CaseInsensitive)
+            || desktopName.contains("plasma", Qt::CaseInsensitive));
     engine.rootContext()->setContextProperty("kdeSession", kdeSession);
-    qInfo() << "VirtualJoy: KDE scaling compensation" << (kdeSession ? "enabled" : "disabled");
+    qInfo() << "VirtualJoy: session detection:"
+            << "XDG_CURRENT_DESKTOP=" << desktopSession
+            << "DESKTOP_SESSION=" << desktopName
+            << "gamescope=" << gamescopeSession
+            << "KDE scaling compensation=" << kdeSession;
     engine.rootContext()->setContextProperty("joystick", &vjoy);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
     engine.rootContext()->setContextProperty("controlConfig", &controlConfig);
