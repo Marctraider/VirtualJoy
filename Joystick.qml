@@ -77,6 +77,7 @@ Item {
             ]
 
             onPressed: {
+                console.info("VirtualJoy touch press: Joystick");
                 var tp = area.touchPoints[0];
                 if (stick.mode === 0) {
                     stick.touchActive = true;
