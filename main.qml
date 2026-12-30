@@ -414,11 +414,11 @@ Window {
         controlConfig.setValue(selectedControl.settingsKey + "_HoldButton", button);
     }
 
-    function setSelectedTouchpadHoldDuration(seconds) {
+    function setSelectedTouchpadHoldDuration(milliseconds) {
         if (!selectedControl || selectedControl.controlType !== "touchpad") return;
-        var safeSeconds = Math.max(1, Math.min(5, Math.round(seconds)));
-        selectedControl.holdDurationSeconds = safeSeconds;
-        controlConfig.setValue(selectedControl.settingsKey + "_HoldDuration", safeSeconds);
+        var safeMilliseconds = Math.max(250, Math.min(1500, Math.round(milliseconds / 250) * 250));
+        selectedControl.holdDurationMs = safeMilliseconds;
+        controlConfig.setValue(selectedControl.settingsKey + "_HoldDurationMs", safeMilliseconds);
     }
 
     function setSelectedJoystickDeadzone(percent) {
@@ -471,7 +471,7 @@ Window {
             axisMode: String(controlConfig.value(entry.id + "_AxisMode", "absolute")),
             relativeSensitivity: Number(controlConfig.value(entry.id + "_RelativeSensitivity", 100)),
             holdButton: String(controlConfig.value(entry.id + "_HoldButton", "none")),
-            holdDurationSeconds: Number(controlConfig.value(entry.id + "_HoldDuration", 1)),
+            holdDurationMs: Number(controlConfig.value(entry.id + "_HoldDurationMs", Number(controlConfig.value(entry.id + "_HoldDuration", 1)) * 1000)),
             pointerMode: String(controlConfig.value(entry.id + "_PointerMode", "relative")),
             sensitivity: Number(controlConfig.value(entry.id + "_Sensitivity", 100)),
             isSelected: false,
@@ -902,10 +902,10 @@ Window {
             anchors.rightMargin: root.s(6)
             anchors.verticalCenter: parent.verticalCenter
             width: root.s(82)
-            model: ["1 sec", "2 sec", "3 sec", "4 sec", "5 sec"]
+            model: ["250 ms", "500 ms", "750 ms", "1000 ms", "1250 ms", "1500 ms"]
             currentIndex: root.selectedControl
-                ? Math.max(0, Math.min(4, Math.round(root.selectedControl.holdDurationSeconds) - 1)) : 0
-            onActivated: root.setSelectedTouchpadHoldDuration(currentIndex + 1)
+                ? Math.max(0, Math.min(5, Math.round(root.selectedControl.holdDurationMs / 250) - 1)) : 0
+            onActivated: root.setSelectedTouchpadHoldDuration((currentIndex + 1) * 250)
         }
         Text {
             id: sensitivityLabel
