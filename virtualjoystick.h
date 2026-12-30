@@ -3,6 +3,7 @@
 #define VIRTUALJOYSTICK_H
 
 #include <QObject>
+#include <QString>
 #include <linux/uinput.h>
 
 class VirtualJoystick : public QObject
