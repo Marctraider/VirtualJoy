@@ -20,8 +20,7 @@ fi
 GAME_PID=$!
 GAME_FINISHED=0
 
-# Start the overlay without Steam's injected preload libraries. Keep it in the
-# background, but always reap it before this launcher exits.
+# Start the overlay alongside the game and reap it before this launcher exits.
 "$SCRIPT_DIR/VirtualJoy" &
 OVERLAY_PID=$!
 
