@@ -587,8 +587,20 @@ Window {
         onTriggered: root.validateControlGeometry()
     }
 
-    onWidthChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
-    onHeightChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
+    onWidthChanged: {
+        console.info("VirtualJoy KDE scaling diagnostic: QML width=", width,
+                     "height=", height, "uiScale=", uiScale,
+                     "Screen=", Screen.width, "x", Screen.height,
+                     "Screen DPR=", Screen.devicePixelRatio);
+        if (visible && !geometryValidated) geometryValidationTimer.restart();
+    }
+    onHeightChanged: {
+        console.info("VirtualJoy KDE scaling diagnostic: QML width=", width,
+                     "height=", height, "uiScale=", uiScale,
+                     "Screen=", Screen.width, "x", Screen.height,
+                     "Screen DPR=", Screen.devicePixelRatio);
+        if (visible && !geometryValidated) geometryValidationTimer.restart();
+    }
     onUiScaleChanged: {
         if (appliedUiScale <= 0 || Math.abs(uiScale - appliedUiScale) < 0.0001) return;
         var factor = uiScale / appliedUiScale;
@@ -1041,6 +1053,9 @@ Window {
     }
 
     Component.onCompleted: {
+        console.info("VirtualJoy KDE scaling diagnostic: initial QML size=", width, "x", height,
+                     "uiScale=", uiScale, "Screen=", Screen.width, "x", Screen.height,
+                     "Screen DPR=", Screen.devicePixelRatio);
         loadControls();
         appliedUiScale = uiScale;
     }
