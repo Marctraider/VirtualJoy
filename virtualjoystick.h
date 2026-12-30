@@ -18,10 +18,12 @@ public:
     Q_INVOKABLE void moveMouse(int dx, int dy);
     Q_INVOKABLE void mouseButton(int code, int value);
     Q_INVOKABLE void moveAbsoluteMouse(int x, int y, bool pressed);
+    Q_INVOKABLE void keyboardKey(int code, bool pressed);
 
 private:
     int uinput_fd;
     int absolute_mouse_fd;
+    int keyboard_fd;
     void emit_event(uint16_t type, uint16_t code, int32_t value);
 };
 
