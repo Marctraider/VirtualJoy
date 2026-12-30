@@ -44,6 +44,8 @@ Item {
     property real lastTouchY: 0
     property real lastSecondTouchX: 0
     property real lastSecondTouchY: 0
+    property real holdStartX: 0
+    property real holdStartY: 0
     property real fractionalX: 0
     property real fractionalY: 0
 
@@ -67,6 +69,8 @@ Item {
         if (!touchActive) {
             touchActive = true;
             heldButtonCode = 0;
+            holdStartX = area.touchPoints[0].x;
+            holdStartY = area.touchPoints[0].y;
             if (holdButton !== "none") holdTimer.restart();
             if (pointerMode === "absolute") {
                 var absolutePoint = area.touchPoints[0];
@@ -202,6 +206,13 @@ Item {
 
             touchpad.beginTouch();
             if (!touchpad.touchActive) return;
+            if (holdTimer.running && touchpad.pressedCount() === 1) {
+                var holdDx = point.x - touchpad.holdStartX;
+                var holdDy = point.y - touchpad.holdStartY;
+                var holdRadius = 15 * touchpad.uiScale;
+                if (holdDx * holdDx + holdDy * holdDy > holdRadius * holdRadius)
+                    holdTimer.stop();
+            }
             if (touchpad.maximumTouchCount >= 2) {
                 var first = area.touchPoints[0];
                 var second = area.touchPoints[1];
