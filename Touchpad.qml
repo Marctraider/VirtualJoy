@@ -13,6 +13,14 @@ Item {
     property real sensitivity: 100
     property bool isSelected: false
     property string controlType: "touchpad"
+    property string controlAction: "mouseMove"
+    property string keyboardKey: ""
+    property var keyboardModifiers: []
+    property string glyph: ""
+    property real deadzonePercent: 0
+    property bool squareSettingsSize: false
+    property string displayShape: "rect"
+    property string inputShape: "rect"
     property bool layoutReserved: false
 
     property bool editing: false
