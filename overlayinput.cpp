@@ -64,6 +64,15 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
         }
     }
 
-    if (m_window->mask() != inputRegion)
+    if (m_window->mask() != inputRegion) {
+        const QScreen *screen = m_window->screen();
+        qInfo().noquote() << "VirtualJoy KDE scaling diagnostic:"
+                          << "window=" << m_window->size()
+                          << "windowDPR=" << m_window->devicePixelRatio()
+                          << "screenGeometry=" << (screen ? screen->geometry() : QRect())
+                          << "screenDPR=" << (screen ? screen->devicePixelRatio() : 0.0)
+                          << "maskBounds=" << inputRegion.boundingRect()
+                          << "maskRects=" << inputRegion.rectCount();
         m_window->setMask(inputRegion);
+    }
 }
