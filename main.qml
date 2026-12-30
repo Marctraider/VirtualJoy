@@ -535,6 +535,7 @@ Window {
             }
             controlConfig.setValue("initialLayoutVersion", 1);
             savePosition();
+            qInfo("VirtualJoy geometry validated (first layout)");
             geometryValidated = true;
             updateInputRegion();
             return;
@@ -582,6 +583,7 @@ Window {
             }
             changed = true;
         }
+        qInfo() << "VirtualJoy geometry validated:" << "mode=" << btnMode.x << btnMode.y << btnMode.width << btnMode.height;
         geometryValidated = true;
         if (changed) savePosition();
         updateInputRegion();
@@ -643,6 +645,7 @@ Window {
 
     RectangularGamepadButton {
         id: btnMode
+        objectName: "modeButton"
         layoutReserved: true
         x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) * root.effectiveUiScale : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
         y: Number(controlConfig.value("btnMode_Y", -1)) >= 40 ? Number(controlConfig.value("btnMode_Y", -1)) * root.effectiveUiScale : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
