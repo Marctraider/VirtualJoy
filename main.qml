@@ -673,9 +673,22 @@ Window {
         z: 2000
 
         Button {
-
-            padding: root.s(4)
             id: addButton
+            padding: root.s(4)
+            x: root.s(8); y: root.s(3); width: root.s(112); height: root.s(34)
+            text: "Add element"
+            font.pixelSize: root.s(14)
+            contentItem: Text {
+                text: addButton.text
+                font: addButton.font
+                fontSizeMode: Text.Fit
+                minimumPixelSize: root.s(9)
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: addButton.enabled ? addButton.palette.buttonText : addButton.palette.mid
+            }
             x: root.s(8); y: root.s(3); width: root.s(112); height: root.s(34)
             text: "Add element"
             font.pixelSize: root.s(14)
@@ -691,16 +704,44 @@ Window {
             }
         }
         Button {
+            id: removeButton
             padding: root.s(4)
             x: root.s(128); y: root.s(3); width: root.s(132); height: root.s(34)
+            text: "Remove element"
+            font.pixelSize: root.s(14)
+            contentItem: Text {
+                text: removeButton.text
+                font: removeButton.font
+                fontSizeMode: Text.Fit
+                minimumPixelSize: root.s(9)
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: removeButton.enabled ? removeButton.palette.buttonText : removeButton.palette.mid
+            }; y: root.s(3); width: root.s(132); height: root.s(34)
             text: "Remove element"
             font.pixelSize: root.s(14)
             enabled: root.selectedControl !== null
             onClicked: root.removeSelectedControl()
         }
         Button {
+            id: shapeButton
             padding: root.s(4)
             x: root.s(268); y: root.s(3); width: root.s(92); height: root.s(34)
+            text: "Shape"
+            font.pixelSize: root.s(14)
+            contentItem: Text {
+                text: shapeButton.text
+                font: shapeButton.font
+                fontSizeMode: Text.Fit
+                minimumPixelSize: root.s(9)
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: shapeButton.enabled ? shapeButton.palette.buttonText : shapeButton.palette.mid
+            }; y: root.s(3); width: root.s(92); height: root.s(34)
             text: "Shape"
             font.pixelSize: root.s(14)
             enabled: root.selectedControl !== null
@@ -714,8 +755,22 @@ Window {
             }
         }
         Button {
+            id: opacityButton
             padding: root.s(4)
             x: root.s(370); y: root.s(3); width: root.s(96); height: root.s(34)
+            text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
+            font.pixelSize: root.s(14)
+            contentItem: Text {
+                text: opacityButton.text
+                font: opacityButton.font
+                fontSizeMode: Text.Fit
+                minimumPixelSize: root.s(9)
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: opacityButton.enabled ? opacityButton.palette.buttonText : opacityButton.palette.mid
+            }; y: root.s(3); width: root.s(96); height: root.s(34)
             text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
             font.pixelSize: root.s(14)
             onClicked: {
@@ -725,8 +780,22 @@ Window {
             }
         }
         Button {
+            id: glyphButton
             padding: root.s(4)
             x: root.s(584); y: root.s(3); width: root.s(76); height: root.s(34)
+            text: "Glyph"
+            font.pixelSize: root.s(14)
+            contentItem: Text {
+                text: glyphButton.text
+                font: glyphButton.font
+                fontSizeMode: Text.Fit
+                minimumPixelSize: root.s(9)
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: glyphButton.enabled ? glyphButton.palette.buttonText : glyphButton.palette.mid
+            }; y: root.s(3); width: root.s(76); height: root.s(34)
             text: "Glyph"
             font.pixelSize: root.s(14)
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
@@ -737,8 +806,22 @@ Window {
             }
         }
         Button {
+            id: modifiersButton
             padding: root.s(4)
             x: root.s(668); y: root.s(3); width: root.s(104); height: root.s(34)
+            text: "Modifiers"
+            font.pixelSize: root.s(14)
+            contentItem: Text {
+                text: modifiersButton.text
+                font: modifiersButton.font
+                fontSizeMode: Text.Fit
+                minimumPixelSize: root.s(9)
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: modifiersButton.enabled ? modifiersButton.palette.buttonText : modifiersButton.palette.mid
+            }; y: root.s(3); width: root.s(104); height: root.s(34)
             text: "Modifiers"
             font.pixelSize: root.s(14)
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
