@@ -54,7 +54,18 @@ Window {
         { symbol: "icon:back", name: "Back" }, { symbol: "icon:menu", name: "Menu" },
         { symbol: "icon:settings", name: "Settings" }, { symbol: "icon:volume", name: "Volume" },
         { symbol: "icon:mute", name: "Mute" }, { symbol: "icon:mic", name: "Microphone" },
-        { symbol: "icon:touch", name: "Touch" }, { symbol: "icon:display", name: "Display" }
+        { symbol: "icon:touch", name: "Touch" }, { symbol: "icon:display", name: "Display" },
+        { symbol: "badge:⌖", name: "Target (compact)" }, { symbol: "badge:⚔", name: "Attack (compact)" },
+        { symbol: "badge:➤", name: "Move (compact)" }, { symbol: "badge:↗", name: "Attack-move (compact)" },
+        { symbol: "badge:⛨", name: "Guard (compact)" }, { symbol: "badge:Ⅱ", name: "Hold position (compact)" },
+        { symbol: "badge:⛔", name: "Stop (compact)" }, { symbol: "badge:◎", name: "Focus target (compact)" },
+        { symbol: "badge:⇄", name: "Patrol (compact)" }, { symbol: "badge:⚑", name: "Rally point (compact)" },
+        { symbol: "badge:＋", name: "Add to group (compact)" }, { symbol: "badge:↪", name: "Assign group (compact)" },
+        { symbol: "badge:①", name: "Group 1 (compact)" }, { symbol: "badge:②", name: "Group 2 (compact)" },
+        { symbol: "badge:③", name: "Group 3 (compact)" }, { symbol: "badge:④", name: "Group 4 (compact)" },
+        { symbol: "badge:⑤", name: "Group 5 (compact)" }, { symbol: "badge:⑥", name: "Group 6 (compact)" },
+        { symbol: "badge:⑦", name: "Group 7 (compact)" }, { symbol: "badge:⑧", name: "Group 8 (compact)" },
+        { symbol: "badge:⑨", name: "Group 9 (compact)" }
     ]
     readonly property var modifierChoices: [
         { id: "LCtrl", label: "Left Ctrl" }, { id: "RCtrl", label: "Right Ctrl" },
@@ -924,10 +935,6 @@ Window {
                 && root.selectedControl.controlType !== "rightStick"
                 && root.selectedControl.controlType !== "touchpad"
                 && root.selectedControl.controlType !== "dpad"
-                && root.selectedControl.controlType !== "btnA"
-                && root.selectedControl.controlType !== "btnB"
-                && root.selectedControl.controlType !== "btnX"
-                && root.selectedControl.controlType !== "btnY"
             onClicked: {
                 root.addMenuOpen = false;
                 root.modifierMenuOpen = false;
