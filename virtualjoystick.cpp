@@ -22,6 +22,10 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_Y);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RX);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RY);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_Z);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RZ);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT0X);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT0Y);
     ioctl(uinput_fd, UI_SET_EVBIT, EV_KEY);
     ioctl(uinput_fd, UI_SET_EVBIT, EV_SYN);
 
@@ -33,6 +37,8 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_SELECT);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_MODE);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_BASE); // Steam Deck Quick Access button
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_THUMBL);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_THUMBR);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_UP);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_DOWN);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_LEFT);
@@ -46,9 +52,12 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     struct uinput_user_dev uidev;
     memset(&uidev, 0, sizeof(uidev));
     snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "Virtual Gamepad");
+    // Present as a standard Xbox 360 gamepad so SDL/Steam apply a known
+    // controller mapping, including the Guide button. The previous arbitrary
+    // VID/PID left BTN_MODE and Guide chords unmapped in Steam.
     uidev.id.bustype = BUS_USB;
-    uidev.id.vendor  = 0x1234;
-    uidev.id.product = 0x5678;
+    uidev.id.vendor  = 0x045e;
+    uidev.id.product = 0x028e;
     uidev.id.version = 1;
 
     // Define axis range
@@ -64,7 +73,11 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     uidev.absflat[ABS_RX] = 15;
     uidev.absmin[ABS_RY] = -32767;
     uidev.absmax[ABS_RY] = 32767;
-    uidev.absflat[ABS_RX] = 15;
+    uidev.absflat[ABS_RY] = 15;
+    uidev.absmin[ABS_Z] = 0; uidev.absmax[ABS_Z] = 255;
+    uidev.absmin[ABS_RZ] = 0; uidev.absmax[ABS_RZ] = 255;
+    uidev.absmin[ABS_HAT0X] = -1; uidev.absmax[ABS_HAT0X] = 1;
+    uidev.absmin[ABS_HAT0Y] = -1; uidev.absmax[ABS_HAT0Y] = 1;
 
     write(uinput_fd, &uidev, sizeof(uidev));
     ioctl(uinput_fd, UI_DEV_CREATE);
