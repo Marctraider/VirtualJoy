@@ -27,7 +27,6 @@ void OverlayInput::attach(QQuickWindow *window)
     }
 
     m_window = window;
-    qInfo() << "VirtualJoy: native Wayland input region attached for Gamescope layer-shell routing.";
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
