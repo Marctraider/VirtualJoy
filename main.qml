@@ -81,7 +81,6 @@ Window {
     // same physical control size without a second DPR division.
     readonly property real effectiveUiScale: Math.min(width / 1920, height / 1200)
     property real appliedUiScale: 1
-    property real appliedUiScale: 1
     readonly property real gridSize: 40 * effectiveUiScale
     readonly property real reservedTopHeight: 40 * effectiveUiScale
     function s(value) { return value * effectiveUiScale; }
