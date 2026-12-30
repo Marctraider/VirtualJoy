@@ -149,6 +149,10 @@ Window {
             var mousePoint = mouseMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: mousePoint.x, y: mousePoint.y, width: mouseMenu.width, height: mouseMenu.height });
         }
+        if (systemMenu.visible) {
+            var systemPoint = systemMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: systemPoint.x, y: systemPoint.y, width: systemMenu.width, height: systemMenu.height });
+        }
         if (glyphMenu.visible) {
             var glyphPoint = glyphMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: glyphPoint.x, y: glyphPoint.y, width: glyphMenu.width, height: glyphMenu.height });
@@ -1119,7 +1123,7 @@ Window {
         id: addMenu
         visible: root.mode === 1 && root.addMenuOpen
         x: root.s(8); y: root.reservedTopHeight
-        width: root.s(210); height: root.s(118)
+        width: root.s(210); height: root.s(154)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2100
