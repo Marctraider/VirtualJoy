@@ -14,6 +14,9 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent) {
     }
 
     ioctl(uinput_fd, UI_SET_EVBIT, EV_ABS);
+    ioctl(uinput_fd, UI_SET_EVBIT, EV_REL);
+    ioctl(uinput_fd, UI_SET_RELBIT, REL_X);
+    ioctl(uinput_fd, UI_SET_RELBIT, REL_Y);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_X);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_Y);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RX);
@@ -36,6 +39,8 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent) {
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TR);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TL2);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TR2);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_LEFT);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_RIGHT);
 
     struct uinput_user_dev uidev;
     memset(&uidev, 0, sizeof(uidev));
@@ -98,6 +103,20 @@ void VirtualJoystick::moveAxisRXY(int x, int y) {
     emit_event(EV_ABS, ABS_RY, y);
     emit_event(EV_SYN, SYN_REPORT, 0);
 
+}
+
+void VirtualJoystick::moveMouse(int dx, int dy) {
+    if (uinput_fd < 0 || (dx == 0 && dy == 0)) return;
+    if (dx != 0) emit_event(EV_REL, REL_X, dx);
+    if (dy != 0) emit_event(EV_REL, REL_Y, dy);
+    emit_event(EV_SYN, SYN_REPORT, 0);
+}
+
+void VirtualJoystick::mouseButton(int code, int value) {
+    if (uinput_fd < 0) return;
+    if (code != BTN_LEFT && code != BTN_RIGHT) return;
+    emit_event(EV_KEY, code, value);
+    emit_event(EV_SYN, SYN_REPORT, 0);
 }
 
 void VirtualJoystick::button(int code, int value) {
