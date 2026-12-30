@@ -475,6 +475,10 @@ Window {
     }
 
     function dispatchAction(action, pressed) {
+        if (action === "SYSTEM_GUIDE") { joystick.button(316, pressed ? 1 : 0); return; }
+        if (action === "SYSTEM_QAM") { joystick.button(314, pressed ? 1 : 0); return; }
+        if (action === "SYSTEM_KEYBOARD") { joystick.button(316, pressed ? 1 : 0); joystick.keyboardKey(45, pressed); return; }
+        if (action === "SYSTEM_OVERLAY") { joystick.keyboardKey(42, pressed); joystick.keyboardKey(15, pressed); return; }
         if (action === "quit") {
             if (pressed) Qt.quit();
             return;
@@ -594,6 +598,7 @@ Window {
         gamepadMenuOpen = false;
         keyboardMenuOpen = false;
         mouseMenuOpen = false;
+        systemMenuOpen = false;
         var id = controlConfig.addControl(typeId);
         if (!id) return;
         var entry = controlConfig.control(id);
@@ -904,27 +909,6 @@ Window {
                 root.modifierMenuOpen = !root.modifierMenuOpen;
             }
         }
-        Button {
-            id: systemButton
-            padding: root.s(4)
-            x: modifiersButton.x + modifiersButton.width + root.s(8)
-            y: root.s(3)
-            width: implicitWidth
-            height: root.reservedTopHeight - root.s(6)
-            text: "System"
-            font.pointSize: 10
-            onClicked: {
-                root.addMenuOpen = false;
-                root.shapeMenuOpen = false;
-                root.opacityMenuOpen = false;
-                root.gamepadMenuOpen = false;
-                root.keyboardMenuOpen = false;
-                root.mouseMenuOpen = false;
-                root.modifierMenuOpen = false;
-                root.glyphMenuOpen = false;
-                root.systemMenuOpen = !root.systemMenuOpen;
-            }
-        }
         ComboBox {
             id: controlModeBox
             visible: root.selectedControl
@@ -1047,7 +1031,7 @@ Window {
             onMoved: root.setSelectedJoystickRelativeSensitivity(value)
         }
         Text {
-            anchors.left: systemButton.right
+            anchors.left: modifiersButton.right
             anchors.leftMargin: root.s(12)
             anchors.right: controlModeBox.visible
                 ? (sensitivityLabel.visible ? sensitivityLabel.left : deadzoneLabel.visible ? deadzoneLabel.left
@@ -1058,51 +1042,6 @@ Window {
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
             font.pixelSize: root.s(13)
-        }
-    }
-
-    Rectangle {
-        id: systemMenu
-        visible: root.mode === 1 && root.systemMenuOpen
-        x: systemButton.x
-        y: root.reservedTopHeight
-        width: root.s(220)
-        height: root.s(164)
-        color: "#20242b"
-        border.color: "#35c96f"
-        z: 2203
-        Column {
-            anchors.fill: parent
-            anchors.margins: root.s(6)
-            spacing: root.s(3)
-            Button {
-                width: parent.width
-                height: root.s(34)
-                text: "Steam Menu (Guide)"
-                font.pointSize: 10
-                onClicked: root.openSteamMenu()
-            }
-            Button {
-                width: parent.width
-                height: root.s(34)
-                text: "Quick Access (Select)"
-                font.pointSize: 10
-                onClicked: root.openQuickAccessMenu()
-            }
-            Button {
-                width: parent.width
-                height: root.s(34)
-                text: "Steam Keyboard (Steam + X)"
-                font.pointSize: 10
-                onClicked: root.openSteamKeyboard()
-            }
-            Button {
-                width: parent.width
-                height: root.s(34)
-                text: "Steam Overlay (Shift + Tab)"
-                font.pointSize: 10
-                onClicked: root.openSteamOverlay()
-            }
         }
     }
 
@@ -1226,9 +1165,50 @@ Window {
                     root.mouseMenuOpen = !root.mouseMenuOpen;
                 }
             }
+            Button {
+                padding: root.s(4)
+                width: parent.width
+                height: root.s(32)
+                text: "System  ›"
+                font.pointSize: 10
+                onClicked: {
+                    root.gamepadMenuOpen = false;
+                    root.keyboardMenuOpen = false;
+                    root.mouseMenuOpen = false;
+                    root.systemMenuOpen = !root.systemMenuOpen;
+                }
+            }
         }
     }
 
+    Rectangle {
+        id: systemMenu
+        visible: root.mode === 1 && root.systemMenuOpen && root.addMenuOpen
+        x: root.s(222)
+        y: root.reservedTopHeight
+        width: root.s(250)
+        height: Math.min(root.s(180), systemColumn.implicitHeight + root.s(12))
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2104
+        clip: true
+        Column {
+            id: systemColumn
+            anchors.fill: parent
+            anchors.margins: root.s(6)
+            spacing: root.s(2)
+            Repeater {
+                model: controlConfig.availableSystemTypes()
+                delegate: Button {
+                    width: systemColumn.width
+                    height: root.s(34)
+                    text: modelData.label
+                    font.pointSize: 10
+                    onClicked: root.addControl(modelData.id)
+                }
+            }
+        }
+    }
     Rectangle {
         id: mouseMenu
         visible: root.mode === 1 && root.mouseMenuOpen
