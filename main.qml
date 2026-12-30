@@ -520,7 +520,17 @@ Window {
         if (action === "SYSTEM_GUIDE") { joystick.button(316, pressed ? 1 : 0); return; }
         if (action === "SYSTEM_QAM") { if (pressed) joystick.steamChord(304); return; }
         if (action === "SYSTEM_KEYBOARD") { if (pressed) joystick.steamChord(307); return; }
-        if (action === "SYSTEM_OVERLAY") { joystick.keyboardKey(42, pressed); joystick.keyboardKey(15, pressed); return; }
+        if (action === "SYSTEM_OVERLAY") {
+            // Press Shift before Tab; release Tab before Shift.
+            if (pressed) {
+                joystick.keyboardKey(42, true); // Left Shift
+                joystick.keyboardKey(15, true); // Tab
+            } else {
+                joystick.keyboardKey(15, false);
+                joystick.keyboardKey(42, false);
+            }
+            return;
+        }
         if (action === "quit") {
             if (pressed) Qt.quit();
             return;
