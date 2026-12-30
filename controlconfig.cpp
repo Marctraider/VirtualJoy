@@ -34,7 +34,11 @@ QVariantMap ControlConfig::typeDefinition(const QString &typeId) const
         {{QStringLiteral("id"), QStringLiteral("keyboardKey")}, {QStringLiteral("label"), QStringLiteral("Keyboard key")}, {QStringLiteral("kind"), QStringLiteral("keyboard")}, {QStringLiteral("action"), QStringLiteral("keyboard")}},
         {{QStringLiteral("id"), QStringLiteral("mouseLeft")}, {QStringLiteral("label"), QStringLiteral("Left click")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("MOUSE_LEFT")}},
         {{QStringLiteral("id"), QStringLiteral("mouseRight")}, {QStringLiteral("label"), QStringLiteral("Right click")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("MOUSE_RIGHT")}},
-        {{QStringLiteral("id"), QStringLiteral("touchpad")}, {QStringLiteral("label"), QStringLiteral("Touchpad")}, {QStringLiteral("kind"), QStringLiteral("touchpad")}, {QStringLiteral("action"), QStringLiteral("mouseMove")}}
+        {{QStringLiteral("id"), QStringLiteral("touchpad")}, {QStringLiteral("label"), QStringLiteral("Touchpad")}, {QStringLiteral("kind"), QStringLiteral("touchpad")}, {QStringLiteral("action"), QStringLiteral("mouseMove")}},
+        {{QStringLiteral("id"), QStringLiteral("systemGuide")}, {QStringLiteral("label"), QStringLiteral("Steam Menu (Guide)")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("SYSTEM_GUIDE")}},
+        {{QStringLiteral("id"), QStringLiteral("systemQam")}, {QStringLiteral("label"), QStringLiteral("Quick Access (Select)")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("SYSTEM_QAM")}},
+        {{QStringLiteral("id"), QStringLiteral("systemKeyboard")}, {QStringLiteral("label"), QStringLiteral("Steam Keyboard (Steam + X)")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("SYSTEM_KEYBOARD")}},
+        {{QStringLiteral("id"), QStringLiteral("systemOverlay")}, {QStringLiteral("label"), QStringLiteral("Steam Overlay (Shift + Tab)")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("SYSTEM_OVERLAY")}}
     };
     for (const auto &definition : definitions) {
         if (definition.value(QStringLiteral("id")).toString() == typeId)
@@ -43,6 +47,13 @@ QVariantMap ControlConfig::typeDefinition(const QString &typeId) const
     return {};
 }
 
+QVariantList ControlConfig::availableSystemTypes() const
+{
+    const QStringList ids = { QStringLiteral("systemGuide"), QStringLiteral("systemQam"), QStringLiteral("systemKeyboard"), QStringLiteral("systemOverlay") };
+    QVariantList result;
+    for (const QString &id : ids) result.append(typeDefinition(id));
+    return result;
+}
 QVariantList ControlConfig::availableMouseTypes() const
 {
     const QStringList ids = { QStringLiteral("mouseLeft"), QStringLiteral("mouseRight"), QStringLiteral("touchpad") };
