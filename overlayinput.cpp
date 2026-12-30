@@ -64,6 +64,15 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
         }
     }
 
+    // QWindow::setMask treats an empty region as "no mask" (full input),
+    // not as a zero-sized Wayland input region. That made the entire
+    // fullscreen layer eat touches until QML published its first control
+    // rectangles. Keep a single off-corner pixel active instead; the rest
+    // of the surface remains click-through during startup and when no
+    // controls are present.
+    if (inputRegion.isEmpty())
+        inputRegion = QRegion(QRect(0, 0, 1, 1));
+
     if (m_window->mask() != inputRegion)
         m_window->setMask(inputRegion);
 }
