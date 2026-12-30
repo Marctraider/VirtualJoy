@@ -12,6 +12,7 @@ Item {
     property string label: "Touchpad"
     property real sensitivity: 100
     property string holdButton: "none"
+    property real holdDurationSeconds: 1.0
     property string pointerMode: "relative"
     property int heldButtonCode: 0
     property bool isSelected: false
@@ -65,8 +66,8 @@ Item {
         if (count <= 0) return;
         if (!touchActive) {
             touchActive = true;
-            heldButtonCode = holdButton === "left" ? 272 : holdButton === "right" ? 273 : 0;
-            if (heldButtonCode !== 0) mouseButtonChanged(heldButtonCode, true);
+            heldButtonCode = 0;
+            if (holdButton !== "none") holdTimer.restart();
             if (pointerMode === "absolute") {
                 var absolutePoint = area.touchPoints[0];
                 absolutePositionChanged(Math.round(absolutePoint.x / width * 1919), Math.round(absolutePoint.y / height * 1199), true);
@@ -92,6 +93,7 @@ Item {
     function finishTouch() {
         if (pressedCount() > 0) return;
         if (touchActive) {
+            holdTimer.stop();
             var tapLimit = 18 * uiScale;
             if (pointerMode === "absolute") absolutePositionChanged(Math.round(lastTouchX / width * 1919), Math.round(lastTouchY / height * 1199), false);
             if (heldButtonCode !== 0) {
@@ -108,6 +110,17 @@ Item {
         totalTouchTravel = 0;
         fractionalX = 0;
         fractionalY = 0;
+    }
+
+    Timer {
+        id: holdTimer
+        interval: Math.round(touchpad.holdDurationSeconds * 1000)
+        repeat: false
+        onTriggered: {
+            if (!touchpad.touchActive || touchpad.holdButton === "none" || touchpad.heldButtonCode !== 0) return;
+            touchpad.heldButtonCode = touchpad.holdButton === "left" ? 272 : 273;
+            touchpad.mouseButtonChanged(touchpad.heldButtonCode, true);
+        }
     }
 
     Rectangle {
@@ -233,6 +246,7 @@ Item {
             }
         }
         onCanceled: {
+            holdTimer.stop();
             touchpad.touchActive = false;
             touchpad.maximumTouchCount = 0;
             touchpad.totalTouchTravel = 0;
