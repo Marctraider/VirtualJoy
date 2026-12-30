@@ -70,11 +70,12 @@ int main(int argc, char *argv[])
             || desktopSession.contains("KDE", Qt::CaseInsensitive)
             || desktopName.contains("plasma", Qt::CaseInsensitive));
     engine.rootContext()->setContextProperty("kdeSession", kdeSession);
-    qInfo() << "VirtualJoy: session detection:"
-            << "XDG_CURRENT_DESKTOP=" << desktopSession
-            << "DESKTOP_SESSION=" << desktopName
-            << "gamescope=" << gamescopeSession
-            << "KDE scaling compensation=" << kdeSession;
+    qWarning() << "VirtualJoy: session detection:"
+               << "XDG_CURRENT_DESKTOP=" << desktopSession
+               << "DESKTOP_SESSION=" << desktopName
+               << "GAMESCOPE_WAYLAND_DISPLAY present=" << !qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY")
+               << "gamescope=" << gamescopeSession
+               << "KDE scaling compensation=" << kdeSession;
     engine.rootContext()->setContextProperty("joystick", &vjoy);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
     engine.rootContext()->setContextProperty("controlConfig", &controlConfig);
