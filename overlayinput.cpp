@@ -30,11 +30,6 @@ void OverlayInput::attach(QQuickWindow *window)
     qInfo() << "VirtualJoy: native Wayland input region attached for Gamescope layer-shell routing.";
 }
 
-qreal OverlayInput::devicePixelRatio() const
-{
-    return m_window ? m_window->devicePixelRatio() : 1.0;
-}
-
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
 {
     if (!m_window)
@@ -69,15 +64,6 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
         }
     }
 
-    if (m_window->mask() != inputRegion) {
-        const QScreen *screen = m_window->screen();
-        qInfo().noquote() << "VirtualJoy KDE scaling diagnostic:"
-                          << "window=" << m_window->size()
-                          << "windowDPR=" << m_window->devicePixelRatio()
-                          << "screenGeometry=" << (screen ? screen->geometry() : QRect())
-                          << "screenDPR=" << (screen ? screen->devicePixelRatio() : 0.0)
-                          << "maskBounds=" << inputRegion.boundingRect()
-                          << "maskRects=" << inputRegion.rectCount();
+    if (m_window->mask() != inputRegion)
         m_window->setMask(inputRegion);
-    }
 }
