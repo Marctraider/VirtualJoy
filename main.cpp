@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QDir>
 #include <QDebug>
+#include <cstdio>
 
 #include <LayerShellQt/Window>
 
@@ -27,6 +28,11 @@ static void ensureConfigFileExists()
 
 int main(int argc, char *argv[])
 {
+    // Write directly to stderr so launcher diagnostics are not dependent on
+    // Qt's message handler or logging-category configuration.
+    std::fprintf(stderr, "VirtualJoy: process entered main()\\n");
+    std::fflush(stderr);
+
     // Steam Game Mode inherits parts of the KDE desktop environment.
     // Identify Gamescope explicitly so inherited KDE variables cannot enable
     // the desktop-only scaling compensation inside Game Mode.
@@ -70,12 +76,13 @@ int main(int argc, char *argv[])
             || desktopSession.contains("KDE", Qt::CaseInsensitive)
             || desktopName.contains("plasma", Qt::CaseInsensitive));
     engine.rootContext()->setContextProperty("kdeSession", kdeSession);
-    qWarning() << "VirtualJoy: session detection:"
-               << "XDG_CURRENT_DESKTOP=" << desktopSession
-               << "DESKTOP_SESSION=" << desktopName
-               << "GAMESCOPE_WAYLAND_DISPLAY present=" << !qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY")
-               << "gamescope=" << gamescopeSession
-               << "KDE scaling compensation=" << kdeSession;
+    std::fprintf(stderr,
+                 "VirtualJoy: session detection: XDG_CURRENT_DESKTOP=%s DESKTOP_SESSION=%s "
+                 "GAMESCOPE_WAYLAND_DISPLAY present=%s gamescope=%s KDE scaling compensation=%s\\n",
+                 qPrintable(desktopSession), qPrintable(desktopName),
+                 qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY") ? "false" : "true",
+                 gamescopeSession ? "true" : "false", kdeSession ? "true" : "false");
+    std::fflush(stderr);
     engine.rootContext()->setContextProperty("joystick", &vjoy);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
     engine.rootContext()->setContextProperty("controlConfig", &controlConfig);
