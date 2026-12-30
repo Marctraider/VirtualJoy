@@ -77,15 +77,36 @@ Item {
             var armY = h / 3;
             ctx.clearRect(0, 0, w, h);
             var radius = Math.max(2 * dpad.uiScale, Math.min(5 * dpad.uiScale, Math.min(w, h) / 18));
+            var x1 = armX, x2 = 2 * armX;
+            var y1 = armY, y2 = 2 * armY;
+            ctx.beginPath();
+            ctx.moveTo(x1 + radius, 0);
+            ctx.lineTo(x2 - radius, 0);
+            ctx.quadraticCurveTo(x2, 0, x2, radius);
+            ctx.lineTo(x2, y1 - radius);
+            ctx.quadraticCurveTo(x2, y1, x2 + radius, y1);
+            ctx.lineTo(w - radius, y1);
+            ctx.quadraticCurveTo(w, y1, w, y1 + radius);
+            ctx.lineTo(w, y2 - radius);
+            ctx.quadraticCurveTo(w, y2, w - radius, y2);
+            ctx.lineTo(x2 + radius, y2);
+            ctx.quadraticCurveTo(x2, y2, x2, y2 + radius);
+            ctx.lineTo(x2, h - radius);
+            ctx.quadraticCurveTo(x2, h, x2 - radius, h);
+            ctx.lineTo(x1 + radius, h);
+            ctx.quadraticCurveTo(x1, h, x1, h - radius);
+            ctx.lineTo(x1, y2 + radius);
+            ctx.quadraticCurveTo(x1, y2, x1 - radius, y2);
+            ctx.lineTo(radius, y2);
+            ctx.quadraticCurveTo(0, y2, 0, y2 - radius);
+            ctx.lineTo(0, y1 + radius);
+            ctx.quadraticCurveTo(0, y1, radius, y1);
+            ctx.lineTo(x1 - radius, y1);
+            ctx.quadraticCurveTo(x1, y1, x1, y1 - radius);
+            ctx.lineTo(x1, radius);
+            ctx.quadraticCurveTo(x1, 0, x1 + radius, 0);
+            ctx.closePath();
             ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
-
-            // Two overlapping rounded bars form the D-pad. The overlap keeps
-            // the center solid while softly rounding the four outer ends.
-            ctx.beginPath();
-            ctx.roundRect(armX, 0, armX, h, radius);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.roundRect(0, armY, w, armY, radius);
             ctx.fill();
         }
     }
