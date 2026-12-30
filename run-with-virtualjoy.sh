@@ -38,7 +38,6 @@ env -u LD_PRELOAD "$SCRIPT_DIR/VirtualJoy" >>"$LOG_FILE" 2>&1 &
 OVERLAY_PID=$!
 
 cleanup() {
-    local i
     if [[ "$GAME_FINISHED" -eq 0 ]] && kill -0 "$GAME_PID" 2>/dev/null; then
         kill -TERM "$GAME_PID" 2>/dev/null || true
     fi
@@ -47,9 +46,7 @@ cleanup() {
         kill -TERM "$OVERLAY_PID" 2>/dev/null || true
     fi
 
-    wait "$OVERLAY_PID" 2>/dev/null
-    local overlay_status=$?
-    echo "VirtualJoy exit status=$overlay_status" >>"$LOG_FILE"
+    wait "$OVERLAY_PID" 2>/dev/null || true
     if [[ "$GAME_FINISHED" -eq 0 ]]; then
         wait "$GAME_PID" 2>/dev/null || true
     fi
@@ -62,5 +59,4 @@ trap 'exit 143' TERM
 wait "$GAME_PID"
 GAME_STATUS=$?
 GAME_FINISHED=1
-echo "Game exit status=$GAME_STATUS" >>"$LOG_FILE"
 exit "$GAME_STATUS"
