@@ -521,14 +521,9 @@ Window {
         if (action === "SYSTEM_QAM") { if (pressed) joystick.steamChord(304); return; }
         if (action === "SYSTEM_KEYBOARD") { if (pressed) joystick.steamChord(307); return; }
         if (action === "SYSTEM_OVERLAY") {
-            // Press Shift before Tab; release Tab before Shift.
-            if (pressed) {
-                joystick.keyboardKey(42, true); // Left Shift
-                joystick.keyboardKey(15, true); // Tab
-            } else {
-                joystick.keyboardKey(15, false);
-                joystick.keyboardKey(42, false);
-            }
+            // This is a tap shortcut, not a held button. Gamescope may take
+            // focus as the overlay opens and swallow the touch-release event.
+            if (pressed) joystick.keyboardChordTap(42, 15); // Shift + Tab
             return;
         }
         if (action === "quit") {
