@@ -49,7 +49,9 @@ Item {
         var ax = Math.abs(dx);
         var ay = Math.abs(dy);
         var next = [];
-        if (Math.sqrt(dx * dx + dy * dy) < 0.12) {
+        // The entire central square between the four visible arms is neutral.
+        if (px >= width / 3 && px <= 2 * width / 3
+                && py >= height / 3 && py <= 2 * height / 3) {
             setDirections(next);
             return;
         }
