@@ -153,6 +153,7 @@ Item {
         touchPoints: [ TouchPoint { id: point } ]
 
         onPressed: {
+            console.info("VirtualJoy touch press: D-pad");
             var tp = area.touchPoints[0];
             if (dpad.mode === 0) {
                 dpad.updateDirectionAt(tp.x, tp.y);
