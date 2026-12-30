@@ -75,15 +75,12 @@ Window {
         updateInputRegion();
     }
 
-    // Gamescope on the Legion Go 2 exposes the panel at its native 1920x1200
-    // resolution. Use that as the Gamescope reference so the overlay remains
-    // at 1:1 instead of scaling the 800x480 design canvas by 2.4.
-    // Keep the existing 800x480 reference and KDE DPR correction on desktop.
-    readonly property real uiScale: kdeSession
-        ? Math.min(width / 800, height / 480)
-        : Math.min(width / 1920, height / 1200)
-    property real kdeScaleFactor: 1
-    readonly property real effectiveUiScale: uiScale / (kdeSession ? kdeScaleFactor : 1)
+    // Use the Legion Go 2 panel's native 1920x1200 resolution as the
+    // reference in both Gamescope and KDE. Qt reports KDE's 180% desktop
+    // scaling as a smaller logical window, so this naturally produces the
+    // same physical control size without a second DPR division.
+    readonly property real effectiveUiScale: Math.min(width / 1920, height / 1200)
+    property real appliedUiScale: 1
     property real appliedUiScale: 1
     readonly property real gridSize: 40 * effectiveUiScale
     readonly property real reservedTopHeight: 40 * effectiveUiScale
@@ -147,18 +144,6 @@ Window {
         repeat: true
         running: root.visible
         onTriggered: root.updateInputRegion()
-    }
-
-    // Wait for Wayland to finish configuring the layer surface before reading
-    // its effective DPR. Compensate KDE's desktop scaling without affecting Gamescope.
-    Timer {
-        interval: 500
-        repeat: false
-        running: root.visible && kdeSession
-        onTriggered: {
-            var factor = overlayInput.devicePixelRatio();
-            if (factor > 0) root.kdeScaleFactor = factor;
-        }
     }
 
     // In edit mode, empty overlay space is interactive so it can clear selection.
