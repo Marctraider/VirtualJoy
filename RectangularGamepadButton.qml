@@ -56,7 +56,7 @@ Button {
             id: rectangularButtonLabel
             anchors.fill: parent
             anchors.margins: 1
-            visible: !rectangularButton.glyph.startsWith("icon:")
+            visible: !rectangularButton.glyph.startsWith("icon:") && !rectangularButton.glyph.startsWith("badge:")
             text: rectangularButton.glyph.length > 0 ? rectangularButton.glyph : rectangularButton.label
             color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
             font.bold: true
@@ -66,6 +66,18 @@ Button {
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
+        }
+        Text {
+            visible: rectangularButton.glyph.startsWith("badge:")
+            text: rectangularButton.glyph.startsWith("badge:") ? rectangularButton.glyph.substring(6) : ""
+            color: rectangularButton.mode === 1 ? "#35c96f" : "#d8d8d8"
+            font.bold: true
+            font.pixelSize: Math.max(rectangularButton.uiScale * 9, Math.min(rectangularButton.width, rectangularButton.height) * 0.27)
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.leftMargin: rectangularButton.width * 0.035
+            anchors.topMargin: rectangularButton.height * 0.035
+            z: 2
         }
         Canvas {
             id: glyphCanvas
