@@ -211,6 +211,18 @@ void VirtualJoystick::keyboardChordTap(int firstCode, int secondCode) {
     });
 }
 
+void VirtualJoystick::keyboardChordTap3(int firstCode, int secondCode, int thirdCode) {
+    if (keyboard_fd < 0) return;
+    keyboardKey(firstCode, true);
+    keyboardKey(secondCode, true);
+    keyboardKey(thirdCode, true);
+    QTimer::singleShot(180, this, [this, firstCode, secondCode, thirdCode]() {
+        keyboardKey(thirdCode, false);
+        keyboardKey(secondCode, false);
+        keyboardKey(firstCode, false);
+    });
+}
+
 void VirtualJoystick::keyboardKey(int code, bool pressed) {
     if (keyboard_fd < 0) return;
     struct input_event ev{};
