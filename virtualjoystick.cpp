@@ -5,9 +5,10 @@
 #include <cstring>
 #include <iostream>
 #include <QDebug>
+#include <algorithm>
 
 
-VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent) {
+VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mouse_fd(-1) {
    uinput_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
     if(uinput_fd < 0) {
         perror("open");
@@ -67,12 +68,44 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent) {
 
     write(uinput_fd, &uidev, sizeof(uidev));
     ioctl(uinput_fd, UI_DEV_CREATE);
-    sleep(1);
 
+    // A separate direct-input device provides absolute touch coordinates.
+    absolute_mouse_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (absolute_mouse_fd >= 0) {
+        ioctl(absolute_mouse_fd, UI_SET_EVBIT, EV_ABS);
+        ioctl(absolute_mouse_fd, UI_SET_ABSBIT, ABS_X);
+        ioctl(absolute_mouse_fd, UI_SET_ABSBIT, ABS_Y);
+        ioctl(absolute_mouse_fd, UI_SET_EVBIT, EV_KEY);
+        ioctl(absolute_mouse_fd, UI_SET_KEYBIT, BTN_TOUCH);
+        ioctl(absolute_mouse_fd, UI_SET_KEYBIT, BTN_TOOL_FINGER);
+        ioctl(absolute_mouse_fd, UI_SET_EVBIT, EV_SYN);
+        ioctl(absolute_mouse_fd, UI_SET_PROPBIT, INPUT_PROP_DIRECT);
+        struct uinput_user_dev touchdev{};
+        snprintf(touchdev.name, UINPUT_MAX_NAME_SIZE, "VirtualJoy Absolute Touchpad");
+        touchdev.id.bustype = BUS_USB;
+        touchdev.id.vendor = 0x1234;
+        touchdev.id.product = 0x5679;
+        touchdev.id.version = 1;
+        touchdev.absmin[ABS_X] = 0;
+        touchdev.absmax[ABS_X] = 1919;
+        touchdev.absmin[ABS_Y] = 0;
+        touchdev.absmax[ABS_Y] = 1199;
+        if (write(absolute_mouse_fd, &touchdev, sizeof(touchdev)) == sizeof(touchdev))
+            ioctl(absolute_mouse_fd, UI_DEV_CREATE);
+        else {
+            close(absolute_mouse_fd);
+            absolute_mouse_fd = -1;
+        }
+    }
+    sleep(1);
 }
 
 
 VirtualJoystick::~VirtualJoystick() {
+    if (absolute_mouse_fd >= 0) {
+        ioctl(absolute_mouse_fd, UI_DEV_DESTROY);
+        close(absolute_mouse_fd);
+    }
     if (uinput_fd >= 0) {
         ioctl(uinput_fd, UI_DEV_DESTROY);
         close(uinput_fd);
@@ -110,6 +143,21 @@ void VirtualJoystick::moveMouse(int dx, int dy) {
     if (dx != 0) emit_event(EV_REL, REL_X, dx);
     if (dy != 0) emit_event(EV_REL, REL_Y, dy);
     emit_event(EV_SYN, SYN_REPORT, 0);
+}
+
+void VirtualJoystick::moveAbsoluteMouse(int x, int y, bool pressed) {
+    if (absolute_mouse_fd < 0) return;
+    struct input_event ev{};
+    ev.type = EV_ABS; ev.code = ABS_X; ev.value = std::max(0, std::min(1919, x));
+    write(absolute_mouse_fd, &ev, sizeof(ev));
+    ev.type = EV_ABS; ev.code = ABS_Y; ev.value = std::max(0, std::min(1199, y));
+    write(absolute_mouse_fd, &ev, sizeof(ev));
+    ev.type = EV_KEY; ev.code = BTN_TOOL_FINGER; ev.value = pressed ? 1 : 0;
+    write(absolute_mouse_fd, &ev, sizeof(ev));
+    ev.type = EV_KEY; ev.code = BTN_TOUCH; ev.value = pressed ? 1 : 0;
+    write(absolute_mouse_fd, &ev, sizeof(ev));
+    ev.type = EV_SYN; ev.code = SYN_REPORT; ev.value = 0;
+    write(absolute_mouse_fd, &ev, sizeof(ev));
 }
 
 void VirtualJoystick::mouseButton(int code, int value) {
