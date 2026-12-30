@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QRect>
+#include <QPoint>
 #include <QRegion>
 #include <QVariantMap>
 
@@ -28,13 +29,6 @@ void OverlayInput::attach(QQuickWindow *window)
 
     m_window = window;
 
-    // The initial mask can be set after the Wayland surface is created but
-    // before it is mapped. Reapply it once the surface is exposed so the
-    // compositor receives the intended input region on the first frame.
-    connect(window, &QWindow::exposedChanged, this, [this](bool exposed) {
-        if (exposed && m_window)
-            m_window->setMask(m_window->mask());
-    });
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
@@ -45,6 +39,8 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
     // QWindow::setMask updates the Wayland surface input region. Elliptical
     // regions keep the transparent corners of round controls click-through.
     QRegion inputRegion;
+    bool hasModeRect = false;
+    QPoint modeCenter;
     for (const QVariant &entry : rectangles) {
         const QVariantMap shape = entry.toMap();
         const int x = qRound(shape.value(QStringLiteral("x")).toDouble());
@@ -58,6 +54,10 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
             continue;
 
         const QRect bounds(x + inset, y + inset, hitWidth, hitHeight);
+        if (shape.value(QStringLiteral("id")).toString() == QStringLiteral("mode")) {
+            hasModeRect = true;
+            modeCenter = bounds.center();
+        }
         const QString inputShape = shape.value(QStringLiteral("shape")).toString();
         if (inputShape == QStringLiteral("ellipse")) {
             inputRegion += QRegion(bounds, QRegion::Ellipse);
@@ -71,6 +71,12 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
         }
     }
 
-    if (m_window->mask() != inputRegion)
+    if (m_window->mask() != inputRegion) {
+        qInfo() << "VirtualJoy input region update:"
+                << "modeRect=" << hasModeRect
+                << "modeCenter=" << modeCenter
+                << "modeCenterIncluded=" << (hasModeRect && inputRegion.contains(modeCenter))
+                << "regionBounds=" << inputRegion.boundingRect();
         m_window->setMask(inputRegion);
+    }
 }
