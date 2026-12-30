@@ -1,0 +1,195 @@
+import QtQuick 6.4
+
+Item {
+    id: touchpad
+    width: 240
+    height: 160
+
+    property int mode: 0
+    property var editorRoot
+    property real uiScale: editorRoot ? editorRoot.uiScale : 1
+    property string settingsKey: ""
+    property string label: "Touchpad"
+    property real sensitivity: 100
+    property bool isSelected: false
+    property string controlType: "touchpad"
+    property bool layoutReserved: false
+
+    property bool editing: false
+    property bool resizing: false
+    property bool editMoved: false
+    property real pressSceneX: 0
+    property real pressSceneY: 0
+    property real initialX: 0
+    property real initialY: 0
+    property real initialWidth: 240
+    property real initialHeight: 160
+
+    property bool touchActive: false
+    property int maximumTouchCount: 0
+    property real totalTouchTravel: 0
+    property real lastTouchX: 0
+    property real lastTouchY: 0
+    property real fractionalX: 0
+    property real fractionalY: 0
+
+    signal cursorMoved(int dx, int dy)
+    signal mouseClickRequested(int buttonCode)
+    signal controlSelected()
+
+    function pressedCount() {
+        var count = 0;
+        for (var i = 0; i < area.touchPoints.length; ++i) {
+            if (area.touchPoints[i].pressed) ++count;
+        }
+        return count;
+    }
+
+    function beginTouch() {
+        var count = pressedCount();
+        if (count <= 0) return;
+        if (!touchActive) {
+            touchActive = true;
+            maximumTouchCount = count;
+            totalTouchTravel = 0;
+            var point = area.touchPoints[0];
+            lastTouchX = point.x;
+            lastTouchY = point.y;
+        } else {
+            maximumTouchCount = Math.max(maximumTouchCount, count);
+        }
+    }
+
+    function finishTouch() {
+        if (pressedCount() > 0) return;
+        if (touchActive) {
+            var tapLimit = 18 * uiScale;
+            if (totalTouchTravel <= tapLimit) {
+                if (maximumTouchCount === 1)
+                    mouseClickRequested(272);
+                else if (maximumTouchCount >= 2)
+                    mouseClickRequested(273);
+            }
+        }
+        touchActive = false;
+        maximumTouchCount = 0;
+        totalTouchTravel = 0;
+        fractionalX = 0;
+        fractionalY = 0;
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: touchpad.mode === 1 ? "#302f9b68" : "#50303030"
+        border.width: touchpad.isSelected ? 3 * touchpad.uiScale : 2 * touchpad.uiScale
+        border.color: touchpad.isSelected ? "#f5c542" : (touchpad.mode === 1 ? "#35c96f" : "#909090")
+        radius: 8 * touchpad.uiScale
+    }
+
+    Text {
+        anchors.centerIn: parent
+        text: "Touchpad"
+        color: touchpad.mode === 1 ? "#35c96f" : "#d0d0d0"
+        font.pixelSize: Math.max(10 * touchpad.uiScale, Math.min(20 * touchpad.uiScale, touchpad.height * 0.18))
+        font.bold: true
+    }
+
+    Rectangle {
+        visible: touchpad.mode === 1
+        width: Math.min(20 * touchpad.uiScale, Math.max(5 * touchpad.uiScale, touchpad.width * 0.12))
+        height: width
+        radius: 3 * touchpad.uiScale
+        color: "#35c96f"
+        border.color: "white"
+        border.width: touchpad.uiScale
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+    }
+
+    MultiPointTouchArea {
+        id: area
+        anchors.fill: parent
+        touchPoints: [
+            TouchPoint { id: firstPoint },
+            TouchPoint { id: secondPoint }
+        ]
+
+        onPressed: {
+            if (touchpad.mode === 1) {
+                var point = area.touchPoints[0];
+                touchpad.controlSelected();
+                touchpad.pressSceneX = point.sceneX;
+                touchpad.pressSceneY = point.sceneY;
+                touchpad.editMoved = false;
+                touchpad.initialX = touchpad.x;
+                touchpad.initialY = touchpad.y;
+                touchpad.initialWidth = touchpad.width;
+                touchpad.initialHeight = touchpad.height;
+                touchpad.resizing = point.x >= touchpad.width - Math.min(30 * touchpad.uiScale, touchpad.width * 0.25)
+                    && point.y >= touchpad.height - Math.min(30 * touchpad.uiScale, touchpad.height * 0.25);
+                if (touchpad.editorRoot) touchpad.editorRoot.updateGuides(touchpad);
+            } else {
+                touchpad.beginTouch();
+            }
+        }
+
+        onTouchUpdated: {
+            var point = area.touchPoints[0];
+            if (touchpad.mode === 1) {
+                var deltaX = point.sceneX - touchpad.pressSceneX;
+                var deltaY = point.sceneY - touchpad.pressSceneY;
+                if (Math.abs(deltaX) + Math.abs(deltaY) > 4 * touchpad.uiScale)
+                    touchpad.editMoved = true;
+                if (touchpad.resizing) {
+                    touchpad.editorRoot.tryResizeControl(
+                        touchpad,
+                        touchpad.initialWidth + deltaX,
+                        touchpad.initialHeight + deltaY
+                    );
+                } else {
+                    touchpad.editorRoot.tryMoveControl(
+                        touchpad,
+                        touchpad.initialX + deltaX,
+                        touchpad.initialY + deltaY
+                    );
+                }
+                if (touchpad.editorRoot) touchpad.editorRoot.updateGuides(touchpad);
+                return;
+            }
+
+            touchpad.beginTouch();
+            if (!touchpad.touchActive || touchpad.maximumTouchCount !== 1 || touchpad.pressedCount() !== 1)
+                return;
+            var dx = point.x - touchpad.lastTouchX;
+            var dy = point.y - touchpad.lastTouchY;
+            touchpad.lastTouchX = point.x;
+            touchpad.lastTouchY = point.y;
+            touchpad.totalTouchTravel += Math.abs(dx) + Math.abs(dy);
+            var scaledX = dx * touchpad.sensitivity / 100 + touchpad.fractionalX;
+            var scaledY = dy * touchpad.sensitivity / 100 + touchpad.fractionalY;
+            var outputX = Math.round(scaledX);
+            var outputY = Math.round(scaledY);
+            touchpad.fractionalX = scaledX - outputX;
+            touchpad.fractionalY = scaledY - outputY;
+            if (outputX !== 0 || outputY !== 0)
+                touchpad.cursorMoved(outputX, outputY);
+        }
+
+        onReleased: {
+            if (touchpad.mode === 0)
+                touchpad.finishTouch();
+            else {
+                touchpad.resizing = false;
+                if (touchpad.editorRoot) touchpad.editorRoot.hideGuides();
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (editorRoot) editorRoot.registerControl(touchpad);
+    }
+
+    Component.onDestruction: {
+        if (editorRoot) editorRoot.unregisterControl(touchpad);
+    }
+}
