@@ -376,6 +376,7 @@ Window {
         var height = entry.height >= 40 ? entry.height * effectiveUiScale : dimensions.height * effectiveUiScale;
         if (entry.kind === "joystick" || entry.kind === "dpad" || entry.shape === "circle" || (!entry.shape && entry.kind === "round")) height = width;
         var props = {
+            objectName: entry.id,
             settingsKey: entry.id,
             label: controlLabel(entry),
             x: entry.x >= 0 ? entry.x * effectiveUiScale : 0,
