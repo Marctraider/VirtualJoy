@@ -32,6 +32,7 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_START);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_SELECT);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_MODE);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_BASE); // Steam Deck Quick Access button
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_UP);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_DOWN);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_LEFT);
@@ -80,6 +81,7 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
         ioctl(relative_mouse_fd, UI_SET_KEYBIT, BTN_LEFT);
         ioctl(relative_mouse_fd, UI_SET_KEYBIT, BTN_RIGHT);
         ioctl(relative_mouse_fd, UI_SET_EVBIT, EV_SYN);
+        ioctl(relative_mouse_fd, UI_SET_PROPBIT, INPUT_PROP_POINTER);
         struct uinput_user_dev mousedev{};
         snprintf(mousedev.name, UINPUT_MAX_NAME_SIZE, "VirtualJoy Relative Mouse");
         mousedev.id.bustype = BUS_USB;
