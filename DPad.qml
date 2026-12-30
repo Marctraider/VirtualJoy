@@ -73,10 +73,7 @@ Item {
             var ctx = getContext("2d");
             var w = width;
             var h = height;
-            var borderWidth = 4 * dpad.uiScale;
-            ctx.translate(borderWidth / 2, borderWidth / 2);
-            w -= borderWidth;
-            h -= borderWidth;
+            var borderWidth = 3 * dpad.uiScale;
             var armX = w / 3;
             var armY = h / 3;
             ctx.clearRect(0, 0, w, h);
