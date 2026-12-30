@@ -445,7 +445,7 @@ Window {
     }
 
     function setSelectedGlyph(symbol) {
-        if (!selectedControl || selectedControl.controlType !== "keyboardKey") return;
+        if (!selectedControl) return;
         selectedControl.glyph = symbol || "";
         controlConfig.setValue(selectedControl.settingsKey + "_Glyph", selectedControl.glyph);
         glyphMenuOpen = false;
@@ -919,7 +919,15 @@ Window {
             x: opacityButton.x + opacityButton.width + root.s(8); y: root.s(3); width: implicitWidth; height: root.reservedTopHeight - root.s(6)
             text: "Glyph"
             font.pointSize: 10
-            enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
+            enabled: root.selectedControl !== null
+                && root.selectedControl.controlType !== "leftStick"
+                && root.selectedControl.controlType !== "rightStick"
+                && root.selectedControl.controlType !== "touchpad"
+                && root.selectedControl.controlType !== "dpad"
+                && root.selectedControl.controlType !== "btnA"
+                && root.selectedControl.controlType !== "btnB"
+                && root.selectedControl.controlType !== "btnX"
+                && root.selectedControl.controlType !== "btnY"
             onClicked: {
                 root.addMenuOpen = false;
                 root.modifierMenuOpen = false;
