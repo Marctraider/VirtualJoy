@@ -1337,14 +1337,14 @@ Window {
                 id: glyphGrid
                 width: parent.width
                 height: root.s(180)
-                cellWidth: root.s(44)
-                cellHeight: root.s(44)
+                cellWidth: root.s(88)
+                cellHeight: root.s(48)
                 clip: true
                 model: root.glyphChoices
                 delegate: Button {
-                    width: root.s(80); height: root.s(80)
+                    width: root.s(84); height: root.s(44)
                     text: modelData.name
-                    font.pixelSize: root.s(12)
+                    font.pixelSize: root.s(11)
                     onClicked: root.setSelectedGlyph(modelData.symbol)
                 }
             }
