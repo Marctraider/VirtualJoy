@@ -76,7 +76,7 @@ Item {
             var armX = w / 3;
             var armY = h / 3;
             ctx.clearRect(0, 0, w, h);
-            var radius = Math.max(2 * dpad.uiScale, Math.min(5 * dpad.uiScale, Math.min(w, h) / 18));
+            var radius = Math.max(2 * dpad.uiScale, Math.min(7 * dpad.uiScale, Math.min(w, h) / 15));
             var x1 = armX, x2 = 2 * armX;
             var y1 = armY, y2 = 2 * armY;
             ctx.beginPath();
@@ -109,7 +109,7 @@ Item {
             ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
             ctx.fill();
 
-            ctx.lineWidth = 3 * dpad.uiScale;
+            ctx.lineWidth = 4 * dpad.uiScale;
             ctx.strokeStyle = dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray";
             ctx.stroke();
         }
