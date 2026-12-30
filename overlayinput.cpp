@@ -53,6 +53,10 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
 
         const QRect bounds(x + inset, y + inset, hitWidth, hitHeight);
         const QString inputShape = shape.value(QStringLiteral("shape")).toString();
+        qInfo().noquote() << "VirtualJoy input rect:"
+                          << "id=" << shape.value(QStringLiteral("id")).toString()
+                          << "shape=" << inputShape
+                          << "rect=" << bounds;
         if (inputShape == QStringLiteral("ellipse")) {
             inputRegion += QRegion(bounds, QRegion::Ellipse);
         } else if (inputShape == QStringLiteral("dpad")) {
@@ -80,7 +84,9 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
                           << "rectangles=" << rectangles.size()
                           << "bounds=" << inputRegion.boundingRect()
                           << "window=" << m_window->size()
+                          << "geometry=" << m_window->geometry()
                           << "dpr=" << m_window->devicePixelRatio()
+                          << "screenDpr=" << (m_window->screen() ? m_window->screen()->devicePixelRatio() : 0)
                           << "platform=" << QGuiApplication::platformName();
     }
 }
