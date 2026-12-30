@@ -2,6 +2,8 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QScreen>
+#include <QTimer>
 #include <QStandardPaths>
 #include <QFile>
 #include <QDir>
@@ -30,7 +32,7 @@ int main(int argc, char *argv[])
 {
     // Write directly to stderr so launcher diagnostics are not dependent on
     // Qt's message handler or logging-category configuration.
-    std::fprintf(stderr, "VirtualJoy: process entered main()\\n");
+    std::fprintf(stderr, "VirtualJoy: process entered main()\n");
     std::fflush(stderr);
 
     // Steam Game Mode inherits parts of the KDE desktop environment.
@@ -78,7 +80,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("kdeSession", kdeSession);
     std::fprintf(stderr,
                  "VirtualJoy: session detection: XDG_CURRENT_DESKTOP=%s DESKTOP_SESSION=%s "
-                 "GAMESCOPE_WAYLAND_DISPLAY present=%s gamescope=%s KDE scaling compensation=%s\\n",
+                 "GAMESCOPE_WAYLAND_DISPLAY present=%s gamescope=%s KDE scaling compensation=%s\n",
                  qPrintable(desktopSession), qPrintable(desktopName),
                  qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY") ? "false" : "true",
                  gamescopeSession ? "true" : "false", kdeSession ? "true" : "false");
@@ -130,19 +132,20 @@ int main(int argc, char *argv[])
     QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
     window->show();
 
-    const QScreen *screen = window->screen();
-    qInfo() << "VirtualJoy KDE scaling diagnostic: platform=" << QGuiApplication::platformName()
-            << "windowSize=" << window->size()
-            << "windowDPR=" << window->devicePixelRatio()
-            << "screenGeometry=" << (screen ? screen->geometry() : QRect())
-            << "screenDPR=" << (screen ? screen->devicePixelRatio() : 0.0)
-            << "physicalSize=" << (screen ? screen->physicalSize() : QSizeF());
-
-    QObject::connect(window, &QWindow::screenChanged, window, [window](QScreen *newScreen) {
-        qInfo() << "VirtualJoy KDE scaling diagnostic: screenChanged windowSize=" << window->size()
-                << "windowDPR=" << window->devicePixelRatio()
-                << "screenGeometry=" << (newScreen ? newScreen->geometry() : QRect())
-                << "screenDPR=" << (newScreen ? newScreen->devicePixelRatio() : 0.0);
+    // Wayland may configure the layer surface asynchronously. Log the final
+    // logical window size and DPR after the compositor has had time to respond.
+    QTimer::singleShot(1000, window, [window]() {
+        const QScreen *screen = window->screen();
+        const QSize size = window->size();
+        const qreal baseScale = qMin(size.width() / 800.0, size.height() / 480.0);
+        std::fprintf(stderr,
+                     "VirtualJoy: configured geometry: window=%dx%d windowDPR=%.3f "
+                     "screen=%dx%d screenDPR=%.3f baseUiScale=%.4f\n",
+                     size.width(), size.height(), window->devicePixelRatio(),
+                     screen ? screen->geometry().width() : 0,
+                     screen ? screen->geometry().height() : 0,
+                     screen ? screen->devicePixelRatio() : 0.0, baseScale);
+        std::fflush(stderr);
     });
 
     return app.exec();
