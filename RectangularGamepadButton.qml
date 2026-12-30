@@ -67,17 +67,28 @@ Button {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
-        Text {
+        Rectangle {
             visible: rectangularButton.glyph.startsWith("badge:")
-            text: rectangularButton.glyph.startsWith("badge:") ? rectangularButton.glyph.substring(6) : ""
-            color: rectangularButton.mode === 1 ? "#35c96f" : "#d8d8d8"
-            font.bold: true
-            font.pixelSize: Math.max(rectangularButton.uiScale * 9, Math.min(rectangularButton.width, rectangularButton.height) * 0.27)
-            anchors.left: parent.left
+            width: Math.max(rectangularButton.uiScale * 25, Math.min(rectangularButton.width, rectangularButton.height) * 0.43)
+            height: width
+            radius: width * 0.24
+            color: rectangularButton.mode === 1 ? "#d92335c96f" : "#b820242b"
+            border.color: rectangularButton.mode === 1 ? "#35c96f" : "#b8b8b8"
+            border.width: Math.max(1, rectangularButton.uiScale)
+            anchors.right: parent.right
             anchors.top: parent.top
-            anchors.leftMargin: rectangularButton.width * 0.035
-            anchors.topMargin: rectangularButton.height * 0.035
+            anchors.rightMargin: rectangularButton.width * 0.025
+            anchors.topMargin: rectangularButton.height * 0.025
             z: 2
+            Text {
+                anchors.fill: parent
+                text: rectangularButton.glyph.substring(6)
+                color: rectangularButton.mode === 1 ? "#35c96f" : "#f2f2f2"
+                font.bold: true
+                font.pixelSize: parent.width * 0.7
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
         }
         Canvas {
             id: glyphCanvas
