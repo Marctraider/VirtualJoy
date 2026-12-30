@@ -108,7 +108,7 @@ Item {
         x: (parent.width - width) / 2
         y: parent.height * 0.01
         text: "▲"
-        color: "#c8c8c8"
+        color: dpad.activeDirections.indexOf("up") !== -1 ? "#35c96f" : "#c8c8c8"
         font.pixelSize: parent.height * 0.22
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -119,7 +119,7 @@ Item {
         x: (parent.width - width) / 2
         y: parent.height * 0.67
         text: "▼"
-        color: "#c8c8c8"
+        color: dpad.activeDirections.indexOf("down") !== -1 ? "#35c96f" : "#c8c8c8"
         font.pixelSize: parent.height * 0.22
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -130,7 +130,7 @@ Item {
         x: parent.width * 0.01
         y: (parent.height - height) / 2
         text: "◀"
-        color: "#c8c8c8"
+        color: dpad.activeDirections.indexOf("left") !== -1 ? "#35c96f" : "#c8c8c8"
         font.pixelSize: parent.height * 0.22
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -141,7 +141,7 @@ Item {
         x: parent.width * 0.67
         y: (parent.height - height) / 2
         text: "▶"
-        color: "#c8c8c8"
+        color: dpad.activeDirections.indexOf("right") !== -1 ? "#35c96f" : "#c8c8c8"
         font.pixelSize: parent.height * 0.22
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
