@@ -124,10 +124,6 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     }
     // A keyboard uinput device supplies SteamOS shortcuts (Shift+Tab, Steam+X).
     keyboard_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
-    if (relative_mouse_fd >= 0) {
-        ioctl(relative_mouse_fd, UI_DEV_DESTROY);
-        close(relative_mouse_fd);
-    }
     if (keyboard_fd >= 0) {
         ioctl(keyboard_fd, UI_SET_EVBIT, EV_KEY);
         ioctl(keyboard_fd, UI_SET_EVBIT, EV_SYN);
@@ -151,6 +147,10 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
 
 
 VirtualJoystick::~VirtualJoystick() {
+    if (relative_mouse_fd >= 0) {
+        ioctl(relative_mouse_fd, UI_DEV_DESTROY);
+        close(relative_mouse_fd);
+    }
     if (keyboard_fd >= 0) {
         ioctl(keyboard_fd, UI_DEV_DESTROY);
         close(keyboard_fd);
@@ -197,6 +197,16 @@ void VirtualJoystick::moveMouse(int dx, int dy) {
     if (dx != 0) { ev.type = EV_REL; ev.code = REL_X; ev.value = dx; write(relative_mouse_fd, &ev, sizeof(ev)); }
     if (dy != 0) { ev.type = EV_REL; ev.code = REL_Y; ev.value = dy; write(relative_mouse_fd, &ev, sizeof(ev)); }
     ev.type = EV_SYN; ev.code = SYN_REPORT; ev.value = 0; write(relative_mouse_fd, &ev, sizeof(ev));
+}
+
+void VirtualJoystick::keyboardChordTap(int firstCode, int secondCode) {
+    if (keyboard_fd < 0) return;
+    keyboardKey(firstCode, true);
+    keyboardKey(secondCode, true);
+    QTimer::singleShot(150, this, [this, firstCode, secondCode]() {
+        keyboardKey(secondCode, false);
+        keyboardKey(firstCode, false);
+    });
 }
 
 void VirtualJoystick::keyboardKey(int code, bool pressed) {
