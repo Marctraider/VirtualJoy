@@ -97,9 +97,8 @@ int main(int argc, char *argv[])
     // Create the native layer-shell surface before applying its input region.
     window->create();
     overlayInput.attach(window);
-    // Start fully click-through. QML publishes the precise control hit regions
-    // after geometry validation; until then the full-screen layer must not
-    // intercept clicks intended for the desktop or game.
+    // Install a minimal non-empty mask before showing. An empty QWindow mask
+    // means unrestricted input on Qt/Wayland, not click-through.
     overlayInput.setInteractiveRects({});
     QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
     window->show();
