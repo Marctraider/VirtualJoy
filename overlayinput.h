@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QVariantList>
+#include <QEvent>
 
 class QQuickWindow;
 
@@ -16,6 +17,9 @@ public:
 
     Q_INVOKABLE void attach(QQuickWindow *window);
     Q_INVOKABLE void setInteractiveRects(const QVariantList &rectangles);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     QPointer<QQuickWindow> m_window;
