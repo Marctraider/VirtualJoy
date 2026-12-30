@@ -369,6 +369,15 @@ Window {
         glyphMenuOpen = false;
     }
 
+    function setSelectedJoystickDeadzone(percent) {
+        if (!selectedControl
+                || (selectedControl.controlType !== "leftStick" && selectedControl.controlType !== "rightStick"))
+            return;
+        var safePercent = Math.max(0, Math.min(30, Math.round(percent)));
+        selectedControl.deadzonePercent = safePercent;
+        controlConfig.setValue(selectedControl.settingsKey + "_Deadzone", safePercent);
+    }
+
     function dispatchAction(action, pressed) {
         if (action === "quit") {
             if (pressed) Qt.quit();
@@ -402,6 +411,7 @@ Window {
             keyboardKey: entry.key || "",
             keyboardModifiers: entry.modifiers || [],
             glyph: controlConfig.value(entry.id + "_Glyph", ""),
+            deadzonePercent: Number(controlConfig.value(entry.id + "_Deadzone", 0)),
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
@@ -772,9 +782,33 @@ Window {
             }
         }
         Text {
+            id: deadzoneLabel
+            visible: root.selectedControl
+                && (root.selectedControl.controlType === "leftStick" || root.selectedControl.controlType === "rightStick")
+            anchors.right: deadzoneSlider.left
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Deadzone: " + (root.selectedControl ? root.selectedControl.deadzonePercent : 0) + "%"
+            color: "#d8dee9"
+            font.pixelSize: root.s(13)
+        }
+        Slider {
+            id: deadzoneSlider
+            visible: deadzoneLabel.visible
+            anchors.right: parent.right
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.s(150)
+            from: 0
+            to: 30
+            stepSize: 1
+            value: root.selectedControl ? root.selectedControl.deadzonePercent : 0
+            onMoved: root.setSelectedJoystickDeadzone(value)
+        }
+        Text {
             anchors.left: modifiersButton.right
             anchors.leftMargin: root.s(12)
-            anchors.right: parent.right
+            anchors.right: deadzoneLabel.visible ? deadzoneLabel.left : parent.right
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
