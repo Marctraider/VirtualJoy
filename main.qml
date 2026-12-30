@@ -94,6 +94,12 @@ Window {
     }
 
     function updateInputRegion() {
+        // The window and controls are resized during startup. Do not publish
+        // an input region based on provisional geometry; it can leave the
+        // Mode button outside the Wayland surface's input region.
+        if (!geometryValidated)
+            return;
+
         var rectangles = [];
         if (mode === 1)
             rectangles.push({ x: 0, y: 0, width: root.width, height: root.height });
