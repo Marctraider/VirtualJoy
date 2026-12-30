@@ -21,6 +21,7 @@ Window {
     property bool opacityMenuOpen: false
     property bool gamepadMenuOpen: false
     property bool keyboardMenuOpen: false
+    property bool mouseMenuOpen: false
     property bool modifierMenuOpen: false
     property bool glyphMenuOpen: false
     readonly property var keyboardChoices: [
@@ -68,6 +69,7 @@ Window {
             opacityMenuOpen = false;
             gamepadMenuOpen = false;
             keyboardMenuOpen = false;
+            mouseMenuOpen = false;
             modifierMenuOpen = false;
             glyphMenuOpen = false;
             hideGuides();
@@ -140,6 +142,10 @@ Window {
         if (modifierMenu.visible) {
             var modifierPoint = modifierMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: modifierPoint.x, y: modifierPoint.y, width: modifierMenu.width, height: modifierMenu.height });
+        }
+        if (mouseMenu.visible) {
+            var mousePoint = mouseMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: mousePoint.x, y: mousePoint.y, width: mouseMenu.width, height: mouseMenu.height });
         }
         if (glyphMenu.visible) {
             var glyphPoint = glyphMenu.mapToItem(root.contentItem, 0, 0);
@@ -289,7 +295,7 @@ Window {
 
     function setSelectedShape(shape) {
         var control = selectedControl;
-        if (!control || control.controlType === "leftStick" || control.controlType === "rightStick")
+        if (!control || control.controlType === "leftStick" || control.controlType === "rightStick" || control.controlType === "touchpad")
             return;
         if (shape !== "rect" && shape !== "circle") return;
         if (shape === "circle" && control.width !== control.height) {
@@ -346,6 +352,7 @@ Window {
         if (entry.kind === "joystick") return { width: 150, height: 150 };
         if (entry.kind === "dpad") return { width: 120, height: 120 };
         if (entry.kind === "round" || entry.kind === "keyboard") return { width: 80, height: 80 };
+        if (entry.kind === "touchpad") return { width: 240, height: 160 };
         return { width: 160, height: 80 };
     }
 
@@ -369,6 +376,13 @@ Window {
         glyphMenuOpen = false;
     }
 
+    function setSelectedTouchpadSensitivity(percent) {
+        if (!selectedControl || selectedControl.controlType !== "touchpad") return;
+        var safePercent = Math.max(10, Math.min(300, Math.round(percent / 10) * 10));
+        selectedControl.sensitivity = safePercent;
+        controlConfig.setValue(selectedControl.settingsKey + "_Sensitivity", safePercent);
+    }
+
     function setSelectedJoystickDeadzone(percent) {
         if (!selectedControl
                 || (selectedControl.controlType !== "leftStick" && selectedControl.controlType !== "rightStick"))
@@ -381,6 +395,10 @@ Window {
     function dispatchAction(action, pressed) {
         if (action === "quit") {
             if (pressed) Qt.quit();
+            return;
+        }
+        if (action === "MOUSE_LEFT" || action === "MOUSE_RIGHT") {
+            joystick.mouseButton(action === "MOUSE_LEFT" ? 272 : 273, pressed ? 1 : 0);
             return;
         }
         if (!pressed) {
@@ -412,6 +430,7 @@ Window {
             keyboardModifiers: entry.modifiers || [],
             glyph: controlConfig.value(entry.id + "_Glyph", ""),
             deadzonePercent: Number(controlConfig.value(entry.id + "_Deadzone", 0)),
+            sensitivity: Number(controlConfig.value(entry.id + "_Sensitivity", 100)),
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
@@ -421,6 +440,7 @@ Window {
         };
         var component = entry.kind === "joystick" ? joystickComponent
                      : entry.kind === "dpad" ? dpadComponent
+                     : entry.kind === "touchpad" ? touchpadComponent
                      : entry.kind === "round" ? roundButtonComponent : rectangularButtonComponent;
         var control = component.createObject(root, props);
         if (!control) {
@@ -445,6 +465,12 @@ Window {
         } else if (entry.kind === "keyboard") {
             control.keyboardPressed.connect(function() { root.keyboardInputRequested(control.keyboardKey, control.keyboardModifiers || [], true); });
             control.keyboardReleased.connect(function() { root.keyboardInputRequested(control.keyboardKey, control.keyboardModifiers || [], false); });
+        } else if (entry.kind === "touchpad") {
+            control.cursorMoved.connect(function(dx, dy) { joystick.moveMouse(dx, dy); });
+            control.mouseClickRequested.connect(function(buttonCode) {
+                joystick.mouseButton(buttonCode, 1);
+                joystick.mouseButton(buttonCode, 0);
+            });
         } else if (entry.kind === "joystick") {
             control.joystickMoved.connect(function(dx, dy) {
                 if (entry.action === "leftStick") joystick.moveAxisXY(dx, dy);
@@ -473,6 +499,7 @@ Window {
         addMenuOpen = false;
         gamepadMenuOpen = false;
         keyboardMenuOpen = false;
+        mouseMenuOpen = false;
         var id = controlConfig.addControl(typeId);
         if (!id) return;
         var entry = controlConfig.control(id);
@@ -714,6 +741,7 @@ Window {
                 root.glyphMenuOpen = false;
                 root.gamepadMenuOpen = false;
                 root.keyboardMenuOpen = false;
+                root.mouseMenuOpen = false;
                 root.addMenuOpen = !root.addMenuOpen;
             }
         }
@@ -733,6 +761,7 @@ Window {
             text: "Shape"
             font.pointSize: 10
             enabled: root.selectedControl !== null
+                && root.selectedControl.controlType !== "touchpad"
                 && root.selectedControl.controlType !== "leftStick"
                 && root.selectedControl.controlType !== "rightStick"
                 && root.selectedControl.controlType !== "dpad"
@@ -782,6 +811,29 @@ Window {
             }
         }
         Text {
+            id: sensitivityLabel
+            visible: root.selectedControl && root.selectedControl.controlType === "touchpad"
+            anchors.right: sensitivitySlider.left
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Sensitivity: " + (root.selectedControl ? root.selectedControl.sensitivity : 100) + "%"
+            color: "#d8dee9"
+            font.pixelSize: root.s(13)
+        }
+        Slider {
+            id: sensitivitySlider
+            visible: sensitivityLabel.visible
+            anchors.right: parent.right
+            anchors.rightMargin: root.s(8)
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.s(150)
+            from: 10
+            to: 300
+            stepSize: 10
+            value: root.selectedControl ? root.selectedControl.sensitivity : 100
+            onMoved: root.setSelectedTouchpadSensitivity(value)
+        }
+        Text {
             id: deadzoneLabel
             visible: root.selectedControl
                 && (root.selectedControl.controlType === "leftStick" || root.selectedControl.controlType === "rightStick")
@@ -808,7 +860,7 @@ Window {
         Text {
             anchors.left: modifiersButton.right
             anchors.leftMargin: root.s(12)
-            anchors.right: deadzoneLabel.visible ? deadzoneLabel.left : parent.right
+            anchors.right: sensitivityLabel.visible ? sensitivityLabel.left : (deadzoneLabel.visible ? deadzoneLabel.left : parent.right)
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
@@ -891,7 +943,7 @@ Window {
         id: addMenu
         visible: root.mode === 1 && root.addMenuOpen
         x: root.s(8); y: root.reservedTopHeight
-        width: root.s(210); height: root.s(82)
+        width: root.s(210); height: root.s(118)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2100
@@ -920,7 +972,47 @@ Window {
                 font.pointSize: 10
                 onClicked: {
                     root.gamepadMenuOpen = false;
+                    root.mouseMenuOpen = false;
                     root.keyboardMenuOpen = !root.keyboardMenuOpen;
+                }
+            }
+            Button {
+                padding: root.s(4)
+                width: parent.width
+                height: root.s(32)
+                text: "Mouse  ›"
+                font.pointSize: 10
+                onClicked: {
+                    root.gamepadMenuOpen = false;
+                    root.keyboardMenuOpen = false;
+                    root.mouseMenuOpen = !root.mouseMenuOpen;
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: mouseMenu
+        visible: root.mode === 1 && root.mouseMenuOpen
+        x: root.s(222); y: root.reservedTopHeight
+        width: root.s(230); height: Math.min(root.s(180), mouseColumn.implicitHeight + root.s(12))
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2103
+        clip: true
+        Column {
+            id: mouseColumn
+            anchors.fill: parent
+            anchors.margins: root.s(6)
+            spacing: root.s(2)
+            Repeater {
+                model: controlConfig.availableMouseTypes()
+                delegate: Button {
+                    width: mouseColumn.width
+                    height: root.s(34)
+                    text: modelData.label
+                    font.pointSize: 10
+                    onClicked: root.addControl(modelData.id)
                 }
             }
         }
@@ -1096,6 +1188,13 @@ Window {
     Component {
         id: rectangularButtonComponent
         RectangularGamepadButton {
+            mode: root.mode
+            editorRoot: root
+        }
+    }
+    Component {
+        id: touchpadComponent
+        Touchpad {
             mode: root.mode
             editorRoot: root
         }
