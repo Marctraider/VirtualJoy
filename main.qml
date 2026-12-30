@@ -652,8 +652,7 @@ Window {
         editorRoot: root
         editClickEnabled: true
         opacity: root.overlayOpacity
-        // Keep Mode above gamepad controls until startup geometry is validated.
-        z: 100
+        z: 2
         onButtonReleased: {
             if (root.mode === 0) {
                 root.mode = 1;
