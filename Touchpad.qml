@@ -11,6 +11,8 @@ Item {
     property string settingsKey: ""
     property string label: "Touchpad"
     property real sensitivity: 100
+    property string holdButton: "none"
+    property int heldButtonCode: 0
     property bool isSelected: false
     property string controlType: "touchpad"
     property string controlAction: "mouseMove"
@@ -45,6 +47,7 @@ Item {
 
     signal cursorMoved(int dx, int dy)
     signal mouseClickRequested(int buttonCode)
+    signal mouseButtonChanged(int buttonCode, bool pressed)
     signal controlSelected()
 
     function pressedCount() {
@@ -60,6 +63,8 @@ Item {
         if (count <= 0) return;
         if (!touchActive) {
             touchActive = true;
+            heldButtonCode = holdButton === "left" ? 272 : holdButton === "right" ? 273 : 0;
+            if (heldButtonCode !== 0) mouseButtonChanged(heldButtonCode, true);
             maximumTouchCount = count;
             totalTouchTravel = 0;
             var point = area.touchPoints[0];
@@ -82,7 +87,9 @@ Item {
         if (pressedCount() > 0) return;
         if (touchActive) {
             var tapLimit = 18 * uiScale;
-            if (totalTouchTravel <= tapLimit) {
+            if (heldButtonCode !== 0) {
+                mouseButtonChanged(heldButtonCode, false);
+            } else if (totalTouchTravel <= tapLimit) {
                 if (maximumTouchCount === 1)
                     mouseClickRequested(272);
                 else if (maximumTouchCount >= 2)
@@ -106,10 +113,8 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        text: "Touchpad"
-        color: touchpad.mode === 1 ? "#35c96f" : "#d0d0d0"
-        font.pixelSize: Math.max(10 * touchpad.uiScale, Math.min(20 * touchpad.uiScale, touchpad.height * 0.18))
-        font.bold: true
+        text: ""
+        visible: false
     }
 
     Rectangle {
@@ -223,6 +228,9 @@ Item {
             touchpad.resizing = false;
             touchpad.fractionalX = 0;
             touchpad.fractionalY = 0;
+            if (touchpad.heldButtonCode !== 0)
+                touchpad.mouseButtonChanged(touchpad.heldButtonCode, false);
+            touchpad.heldButtonCode = 0;
             if (touchpad.editorRoot) touchpad.editorRoot.hideGuides();
         }
     }
