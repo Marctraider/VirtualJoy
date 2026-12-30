@@ -344,6 +344,9 @@ Window {
         if (entry.action === "DPAD_LEFT") return "←";
         if (entry.action === "DPAD_RIGHT") return "→";
         if (entry.action === "dpad") return "D-pad";
+        if (entry.action === "MOUSE_LEFT") return "Left Click";
+        if (entry.action === "MOUSE_RIGHT") return "Right Click";
+        if (entry.action === "mouseMove") return "Touchpad";
         if (entry.action === "quit") return "Exit";
         return entry.action;
     }
