@@ -64,8 +64,25 @@ Button {
         verticalAlignment: Text.AlignVCenter
     }
 
+    // The reserved Mode control is a single-tap action, not a multi-touch gamepad button.
+    // Give it Qt Quick's native tap recognizer instead of the MultiPointTouchArea used by controls.
+    TapHandler {
+        enabled: rectangularButton.layoutReserved
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onPressedChanged: {
+            body.color = pressed ? "white" : "transparent";
+            body.opacity = pressed ? 1 : 0.6;
+        }
+        onTapped: rectangularButton.buttonReleased()
+        onCanceled: {
+            body.color = "transparent";
+            body.opacity = 0.6;
+        }
+    }
+
     MultiPointTouchArea {
         id: area
+        enabled: !rectangularButton.layoutReserved
         anchors.fill: parent
         touchPoints: [
             TouchPoint { id: tp1 },
