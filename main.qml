@@ -48,13 +48,13 @@ Window {
         { symbol: "⏭", name: "Next" }, { symbol: "🔊", name: "Volume" }, { symbol: "🔉", name: "Volume down" }, { symbol: "🔇", name: "Mute" },
         { symbol: "＋", name: "Plus" }, { symbol: "－", name: "Minus" }, { symbol: "✓", name: "Confirm" }, { symbol: "✕", name: "Cancel" },
         { symbol: "★", name: "Star" }, { symbol: "♥", name: "Heart" }, { symbol: "☰", name: "Menu" }, { symbol: "⚙", name: "Settings" },
-        { symbol: "icon:steam", name: "SteamOS" }, { symbol: "icon:keyboard", name: "Keyboard" },
-        { symbol: "icon:gamepad", name: "Gamepad" }, { symbol: "icon:mouse", name: "Mouse" },
-        { symbol: "icon:power", name: "Power" }, { symbol: "icon:home", name: "Home" },
-        { symbol: "icon:back", name: "Back" }, { symbol: "icon:menu", name: "Menu" },
-        { symbol: "icon:settings", name: "Settings" }, { symbol: "icon:volume", name: "Volume" },
-        { symbol: "icon:mute", name: "Mute" }, { symbol: "icon:mic", name: "Microphone" },
-        { symbol: "icon:touch", name: "Touch" }, { symbol: "icon:display", name: "Display" },
+        { symbol: "icon:steam", preview: "◉", name: "SteamOS" }, { symbol: "icon:keyboard", preview: "⌨", name: "Keyboard" },
+        { symbol: "icon:gamepad", preview: "🎮", name: "Gamepad" }, { symbol: "icon:mouse", preview: "▣", name: "Mouse" },
+        { symbol: "icon:power", preview: "⏻", name: "Power" }, { symbol: "icon:home", preview: "⌂", name: "Home" },
+        { symbol: "icon:back", preview: "↶", name: "Back" }, { symbol: "icon:menu", preview: "☰", name: "Menu" },
+        { symbol: "icon:settings", preview: "⚙", name: "Settings" }, { symbol: "icon:volume", preview: "◖))", name: "Volume" },
+        { symbol: "icon:mute", preview: "◖×", name: "Mute" }, { symbol: "icon:mic", preview: "♩", name: "Microphone" },
+        { symbol: "icon:touch", preview: "☝", name: "Touch" }, { symbol: "icon:display", preview: "▭", name: "Display" },
         { symbol: "badge:⌖", name: "Target (compact)" }, { symbol: "badge:⚔", name: "Attack (compact)" },
         { symbol: "badge:➤", name: "Move (compact)" }, { symbol: "badge:↗", name: "Attack-move (compact)" },
         { symbol: "badge:⛨", name: "Guard (compact)" }, { symbol: "badge:Ⅱ", name: "Hold position (compact)" },
@@ -1371,9 +1371,28 @@ Window {
                 model: root.glyphChoices
                 delegate: Button {
                     width: root.s(84); height: root.s(44)
-                    text: modelData.name
-                    font.pixelSize: root.s(11)
                     onClicked: root.setSelectedGlyph(modelData.symbol)
+                    contentItem: Row {
+                        spacing: root.s(4)
+                        anchors.centerIn: parent
+                        Text {
+                            text: modelData.preview || (modelData.symbol.startsWith("badge:")
+                                  ? modelData.symbol.substring(6)
+                                  : modelData.symbol.startsWith("icon:") ? "◇" : modelData.symbol)
+                            color: "#35c96f"
+                            font.bold: true
+                            font.pixelSize: root.s(19)
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        Text {
+                            text: modelData.name.replace(" (compact)", "")
+                            color: "#e5e7eb"
+                            font.pixelSize: root.s(9)
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            width: root.s(48)
+                        }
+                    }
                 }
             }
             Button {
