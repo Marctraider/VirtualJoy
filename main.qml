@@ -603,7 +603,7 @@ Window {
                      "Screen DPR=", Screen.devicePixelRatio);
         if (visible && !geometryValidated) geometryValidationTimer.restart();
     }
-    onUiScaleChanged: {
+    onEffectiveUiScaleChanged: {
         if (appliedUiScale <= 0 || Math.abs(effectiveUiScale - appliedUiScale) < 0.0001) return;
         var factor = effectiveUiScale / appliedUiScale;
         if (geometryValidated) {
