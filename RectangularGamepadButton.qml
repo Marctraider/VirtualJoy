@@ -5,6 +5,8 @@ Button {
     id: rectangularButton
     property string label: "A"
     property string glyph: ""
+    onGlyphChanged: glyphCanvas.requestPaint()
+    onModeChanged: glyphCanvas.requestPaint()
 
     width: 160
     height: 80
@@ -87,17 +89,17 @@ Button {
                     ctx.beginPath(); ctx.moveTo(width*0.18,height*0.66); ctx.lineTo(width*0.43,height*0.53); ctx.lineTo(width*0.57,height*0.61); ctx.stroke();
                     ctx.beginPath(); ctx.arc(width*0.62,height*0.62,width*0.16,0,Math.PI*2); ctx.stroke();
                 } else if (g === "icon:keyboard") {
-                    ctx.beginPath(); ctx.roundRect(width*0.06,height*0.22,width*0.88,height*0.56,width*0.07); ctx.stroke();
+                    ctx.beginPath(); ctx.rect(width*0.06,height*0.22,width*0.88,height*0.56,width*0.07); ctx.stroke();
                     for (var row=0; row<2; ++row) for (var col=0; col<6; ++col) {
-                        ctx.beginPath(); ctx.roundRect(width*(0.14+col*0.125),height*(0.31+row*0.17),width*0.07,height*0.09,width*0.015); ctx.fill();
+                        ctx.beginPath(); ctx.rect(width*(0.14+col*0.125),height*(0.31+row*0.17),width*0.07,height*0.09,width*0.015); ctx.fill();
                     }
-                    ctx.beginPath(); ctx.roundRect(width*0.31,height*0.68,width*0.38,height*0.045,width*0.02); ctx.fill();
+                    ctx.beginPath(); ctx.rect(width*0.31,height*0.68,width*0.38,height*0.045,width*0.02); ctx.fill();
                 } else if (g === "icon:gamepad") {
                     ctx.beginPath(); ctx.moveTo(width*0.23,height*0.35); ctx.quadraticCurveTo(width*0.5,height*0.22,width*0.77,height*0.35); ctx.lineTo(width*0.9,height*0.72); ctx.quadraticCurveTo(width*0.83,height*0.88,width*0.68,height*0.74); ctx.lineTo(width*0.32,height*0.74); ctx.quadraticCurveTo(width*0.17,height*0.88,width*0.1,height*0.72); ctx.closePath(); ctx.stroke();
                     ctx.beginPath(); ctx.moveTo(width*0.27,height*0.43); ctx.lineTo(width*0.27,height*0.63); ctx.moveTo(width*0.17,height*0.53); ctx.lineTo(width*0.37,height*0.53); ctx.stroke();
                     ctx.beginPath(); ctx.arc(width*0.68,height*0.48,width*0.035,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(width*0.78,height*0.6,width*0.035,0,Math.PI*2); ctx.fill();
                 } else if (g === "icon:mouse" || g === "icon:touch") {
-                    ctx.beginPath(); ctx.roundRect(width*0.27,height*0.08,width*0.46,height*0.84,width*0.22); ctx.stroke();
+                    ctx.beginPath(); ctx.rect(width*0.27,height*0.08,width*0.46,height*0.84,width*0.22); ctx.stroke();
                     ctx.beginPath(); ctx.moveTo(width*0.5,height*0.1); ctx.lineTo(width*0.5,height*0.44); ctx.stroke();
                     if (g === "icon:touch") { ctx.beginPath(); ctx.arc(width*0.5,height*0.52,width*0.12,0,Math.PI*2); ctx.stroke(); }
                 } else if (g === "icon:power") {
@@ -117,10 +119,10 @@ Button {
                     if (g === "icon:mute") { ctx.beginPath(); ctx.moveTo(width*0.64,height*0.36); ctx.lineTo(width*0.88,height*0.64); ctx.moveTo(width*0.88,height*0.36); ctx.lineTo(width*0.64,height*0.64); ctx.stroke(); }
                     else { ctx.beginPath(); ctx.arc(width*0.48,height*0.5,width*0.32,-0.8,0.8); ctx.stroke(); }
                 } else if (g === "icon:mic") {
-                    ctx.beginPath(); ctx.roundRect(width*0.38,height*0.1,width*0.24,height*0.5,width*0.12); ctx.stroke();
+                    ctx.beginPath(); ctx.rect(width*0.38,height*0.1,width*0.24,height*0.5,width*0.12); ctx.stroke();
                     ctx.beginPath(); ctx.arc(width*0.5,height*0.48,width*0.3,0,Math.PI); ctx.stroke(); ctx.beginPath(); ctx.moveTo(width*0.5,height*0.78); ctx.lineTo(width*0.5,height*0.94); ctx.moveTo(width*0.34,height*0.94); ctx.lineTo(width*0.66,height*0.94); ctx.stroke();
                 } else if (g === "icon:display") {
-                    ctx.beginPath(); ctx.roundRect(width*0.08,height*0.12,width*0.84,height*0.62,width*0.04); ctx.stroke();
+                    ctx.beginPath(); ctx.rect(width*0.08,height*0.12,width*0.84,height*0.62,width*0.04); ctx.stroke();
                     ctx.beginPath(); ctx.moveTo(width*0.5,height*0.75); ctx.lineTo(width*0.5,height*0.9); ctx.moveTo(width*0.3,height*0.9); ctx.lineTo(width*0.7,height*0.9); ctx.stroke();
                 }
             }
