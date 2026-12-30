@@ -15,7 +15,6 @@ public:
     ~OverlayInput() override = default;
 
     Q_INVOKABLE void attach(QQuickWindow *window);
-    Q_INVOKABLE qreal devicePixelRatio() const;
     Q_INVOKABLE void setInteractiveRects(const QVariantList &rectangles);
 
 private:
