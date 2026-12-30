@@ -24,6 +24,7 @@ Window {
     property bool mouseMenuOpen: false
     property bool modifierMenuOpen: false
     property bool glyphMenuOpen: false
+    property bool systemMenuOpen: false
     readonly property var keyboardChoices: [
         "A","B","C","D","E","F","G","H","I","J","K","L","M",
         "N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
@@ -72,6 +73,7 @@ Window {
             mouseMenuOpen = false;
             modifierMenuOpen = false;
             glyphMenuOpen = false;
+            systemMenuOpen = false;
             hideGuides();
         }
         updateInputRegion();
@@ -150,6 +152,10 @@ Window {
         if (glyphMenu.visible) {
             var glyphPoint = glyphMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: glyphPoint.x, y: glyphPoint.y, width: glyphMenu.width, height: glyphMenu.height });
+        }
+        if (systemMenu.visible) {
+            var systemPoint = systemMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: systemPoint.x, y: systemPoint.y, width: systemMenu.width, height: systemMenu.height });
         }
         overlayInput.setInteractiveRects(rectangles);
     }
@@ -282,6 +288,44 @@ Window {
         if (selectedControl) selectedControl.isSelected = false;
         selectedControl = null;
         hideGuides();
+    }
+
+    function tapSystemButton(code) {
+        joystick.button(code, 1);
+        Qt.callLater(function() { joystick.button(code, 0); });
+    }
+
+    function sendSystemShortcut(keyCode) {
+        joystick.keyboardKey(42, true); // Left Shift
+        joystick.keyboardKey(keyCode, true);
+        joystick.keyboardKey(keyCode, false);
+        joystick.keyboardKey(42, false);
+    }
+
+    function openSteamMenu() {
+        tapSystemButton(316); // BTN_MODE / Guide
+        systemMenuOpen = false;
+    }
+
+    function openQuickAccessMenu() {
+        tapSystemButton(314); // BTN_SELECT, best-effort QAM mapping
+        systemMenuOpen = false;
+    }
+
+    function openSteamKeyboard() {
+        joystick.button(316, 1);
+        joystick.keyboardKey(45, true); // X
+        joystick.keyboardKey(45, false);
+        joystick.button(316, 0);
+        systemMenuOpen = false;
+    }
+
+    function openSteamOverlay() {
+        joystick.keyboardKey(42, true); // Left Shift
+        joystick.keyboardKey(15, true); // Tab
+        joystick.keyboardKey(15, false);
+        joystick.keyboardKey(42, false);
+        systemMenuOpen = false;
     }
 
     function setOverlayOpacity(percent) {
@@ -860,6 +904,27 @@ Window {
                 root.modifierMenuOpen = !root.modifierMenuOpen;
             }
         }
+        Button {
+            id: systemButton
+            padding: root.s(4)
+            x: modifiersButton.x + modifiersButton.width + root.s(8)
+            y: root.s(3)
+            width: implicitWidth
+            height: root.reservedTopHeight - root.s(6)
+            text: "System"
+            font.pointSize: 10
+            onClicked: {
+                root.addMenuOpen = false;
+                root.shapeMenuOpen = false;
+                root.opacityMenuOpen = false;
+                root.gamepadMenuOpen = false;
+                root.keyboardMenuOpen = false;
+                root.mouseMenuOpen = false;
+                root.modifierMenuOpen = false;
+                root.glyphMenuOpen = false;
+                root.systemMenuOpen = !root.systemMenuOpen;
+            }
+        }
         ComboBox {
             id: controlModeBox
             visible: root.selectedControl
@@ -993,6 +1058,51 @@ Window {
             text: root.selectedControl ? "Selected: " + root.selectedControl.label : "Select a control to remove"
             color: "#d8dee9"
             font.pixelSize: root.s(13)
+        }
+    }
+
+    Rectangle {
+        id: systemMenu
+        visible: root.mode === 1 && root.systemMenuOpen
+        x: systemButton.x
+        y: root.reservedTopHeight
+        width: root.s(220)
+        height: root.s(164)
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2203
+        Column {
+            anchors.fill: parent
+            anchors.margins: root.s(6)
+            spacing: root.s(3)
+            Button {
+                width: parent.width
+                height: root.s(34)
+                text: "Steam Menu (Guide)"
+                font.pointSize: 10
+                onClicked: root.openSteamMenu()
+            }
+            Button {
+                width: parent.width
+                height: root.s(34)
+                text: "Quick Access (Select)"
+                font.pointSize: 10
+                onClicked: root.openQuickAccessMenu()
+            }
+            Button {
+                width: parent.width
+                height: root.s(34)
+                text: "Steam Keyboard (Steam + X)"
+                font.pointSize: 10
+                onClicked: root.openSteamKeyboard()
+            }
+            Button {
+                width: parent.width
+                height: root.s(34)
+                text: "Steam Overlay (Shift + Tab)"
+                font.pointSize: 10
+                onClicked: root.openSteamOverlay()
+            }
         }
     }
 
