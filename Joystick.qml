@@ -24,6 +24,7 @@ Item {
     property bool resizing: false
     property bool touchActive: false
     property bool atMaximum: false
+    property real deadzonePercent: 0
     property real pressSceneX: 0
     property real pressSceneY: 0
     property real initialX: 0
@@ -102,20 +103,34 @@ Item {
                         var dx = tp.x - base.width / 2;
                         var dy = tp.y - base.height / 2;
                         var distance = Math.sqrt(dx * dx + dy * dy);
-                        stick.atMaximum = distance >= knob.maxDist;
+                        var maxDist = knob.maxDist;
+                        var deadzone = maxDist * Math.max(0, Math.min(30, stick.deadzonePercent)) / 100;
+                        stick.atMaximum = distance >= maxDist;
                         var clampedDx = dx;
                         var clampedDy = dy;
 
-                        if (distance > knob.maxDist) {
+                        if (distance > maxDist) {
                             var angle = Math.atan2(dy, dx);
-                            clampedDx = Math.cos(angle) * knob.maxDist;
-                            clampedDy = Math.sin(angle) * knob.maxDist;
+                            clampedDx = Math.cos(angle) * maxDist;
+                            clampedDy = Math.sin(angle) * maxDist;
                         }
 
-                        knob.x = base.width / 2 + clampedDx - knob.width / 2;
-                        knob.y = base.height / 2 + clampedDy - knob.height / 2;
-                        stick.joystickMoved((clampedDx / knob.maxDist) * 32767,
-                                            (clampedDy / knob.maxDist) * 32767);
+                        // Keep the output neutral inside the deadzone, then remap
+                        // the remaining travel smoothly to the full axis range.
+                        var adjustedDx = 0;
+                        var adjustedDy = 0;
+                        if (distance > deadzone && maxDist > deadzone) {
+                            var adjustedDistance = Math.min(maxDist,
+                                ((Math.min(distance, maxDist) - deadzone) / (maxDist - deadzone)) * maxDist);
+                            var scale = adjustedDistance / distance;
+                            adjustedDx = clampedDx * scale;
+                            adjustedDy = clampedDy * scale;
+                        }
+
+                        knob.x = base.width / 2 + adjustedDx - knob.width / 2;
+                        knob.y = base.height / 2 + adjustedDy - knob.height / 2;
+                        stick.joystickMoved(maxDist > 0 ? (adjustedDx / maxDist) * 32767 : 0,
+                                            maxDist > 0 ? (adjustedDy / maxDist) * 32767 : 0);
                     }
                 } else if (tp.pressed || tp.updated) {
                     var deltaX = tp.sceneX - stick.pressSceneX;
