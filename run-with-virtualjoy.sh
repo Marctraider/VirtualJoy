@@ -45,16 +45,6 @@ cleanup() {
 
     if kill -0 "$OVERLAY_PID" 2>/dev/null; then
         kill -TERM "$OVERLAY_PID" 2>/dev/null || true
-        # Give Qt/LayerShell a short opportunity to tear down its Wayland
-        # surface cleanly before using SIGKILL as a last resort.
-        for ((i = 0; i < 20; ++i)); do
-            kill -0 "$OVERLAY_PID" 2>/dev/null || break
-            sleep 0.1
-        done
-        if kill -0 "$OVERLAY_PID" 2>/dev/null; then
-            echo "VirtualJoy did not stop after SIGTERM; sending SIGKILL" >>"$LOG_FILE"
-            kill -KILL "$OVERLAY_PID" 2>/dev/null || true
-        fi
     fi
 
     wait "$OVERLAY_PID" 2>/dev/null
