@@ -961,6 +961,7 @@ Window {
                 font.pointSize: 10
                 onClicked: {
                     root.keyboardMenuOpen = false;
+                    root.mouseMenuOpen = false;
                     root.gamepadMenuOpen = !root.gamepadMenuOpen;
                 }
             }
