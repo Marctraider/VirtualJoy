@@ -27,6 +27,14 @@ void OverlayInput::attach(QQuickWindow *window)
     }
 
     m_window = window;
+
+    // The initial mask can be set after the Wayland surface is created but
+    // before it is mapped. Reapply it once the surface is exposed so the
+    // compositor receives the intended input region on the first frame.
+    connect(window, &QWindow::exposedChanged, this, [this](bool exposed) {
+        if (exposed && m_window)
+            m_window->setMask(m_window->mask());
+    });
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
