@@ -75,9 +75,13 @@ Window {
         updateInputRegion();
     }
 
-    // Keep the normal surface scale independent of KDE desktop scaling.
-    // Only the KDE session path applies the additional desktop-DPR correction.
-    readonly property real uiScale: Math.min(width / 800, height / 480)
+    // Gamescope on the Legion Go 2 exposes the panel at its native 1920x1200
+    // resolution. Use that as the Gamescope reference so the overlay remains
+    // at 1:1 instead of scaling the 800x480 design canvas by 2.4.
+    // Keep the existing 800x480 reference and KDE DPR correction on desktop.
+    readonly property real uiScale: kdeSession
+        ? Math.min(width / 800, height / 480)
+        : Math.min(width / 1920, height / 1200)
     property real kdeScaleFactor: 1
     readonly property real effectiveUiScale: uiScale / (kdeSession ? kdeScaleFactor : 1)
     property real appliedUiScale: 1
