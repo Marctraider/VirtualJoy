@@ -100,5 +100,20 @@ int main(int argc, char *argv[])
     QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
     window->show();
 
+    const QScreen *screen = window->screen();
+    qInfo() << "VirtualJoy KDE scaling diagnostic: platform=" << QGuiApplication::platformName()
+            << "windowSize=" << window->size()
+            << "windowDPR=" << window->devicePixelRatio()
+            << "screenGeometry=" << (screen ? screen->geometry() : QRect())
+            << "screenDPR=" << (screen ? screen->devicePixelRatio() : 0.0)
+            << "physicalSize=" << (screen ? screen->physicalSize() : QSizeF());
+
+    QObject::connect(window, &QWindow::screenChanged, window, [window](QScreen *newScreen) {
+        qInfo() << "VirtualJoy KDE scaling diagnostic: screenChanged windowSize=" << window->size()
+                << "windowDPR=" << window->devicePixelRatio()
+                << "screenGeometry=" << (newScreen ? newScreen->geometry() : QRect())
+                << "screenDPR=" << (newScreen ? newScreen->devicePixelRatio() : 0.0);
+    });
+
     return app.exec();
 }
