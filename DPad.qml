@@ -76,26 +76,17 @@ Item {
             var armX = w / 3;
             var armY = h / 3;
             ctx.clearRect(0, 0, w, h);
-            ctx.beginPath();
-            ctx.moveTo(armX, 0);
-            ctx.lineTo(2 * armX, 0);
-            ctx.lineTo(2 * armX, armY);
-            ctx.lineTo(w, armY);
-            ctx.lineTo(w, 2 * armY);
-            ctx.lineTo(2 * armX, 2 * armY);
-            ctx.lineTo(2 * armX, h);
-            ctx.lineTo(armX, h);
-            ctx.lineTo(armX, 2 * armY);
-            ctx.lineTo(0, 2 * armY);
-            ctx.lineTo(0, armY);
-            ctx.lineTo(armX, armY);
-            ctx.closePath();
+            var radius = Math.max(2 * dpad.uiScale, Math.min(5 * dpad.uiScale, Math.min(w, h) / 18));
             ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
-            ctx.fill();
 
-            ctx.lineWidth = Math.max(dpad.uiScale, Math.min(2 * dpad.uiScale, Math.min(w, h) / 30));
-            ctx.strokeStyle = dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray";
-            ctx.stroke();
+            // Two overlapping rounded bars form the D-pad. The overlap keeps
+            // the center solid while softly rounding the four outer ends.
+            ctx.beginPath();
+            ctx.roundRect(armX, 0, armX, h, radius);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.roundRect(0, armY, w, armY, radius);
+            ctx.fill();
         }
     }
 
