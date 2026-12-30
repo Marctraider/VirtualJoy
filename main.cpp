@@ -2,13 +2,10 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
-#include <QScreen>
-#include <QTimer>
 #include <QStandardPaths>
 #include <QFile>
 #include <QDir>
 #include <QDebug>
-#include <cstdio>
 
 #include <LayerShellQt/Window>
 
@@ -30,19 +27,6 @@ static void ensureConfigFileExists()
 
 int main(int argc, char *argv[])
 {
-    // Write directly to stderr so launcher diagnostics are not dependent on
-    // Qt's message handler or logging-category configuration.
-    std::fprintf(stderr, "VirtualJoy: process entered main()\n");
-    std::fflush(stderr);
-
-    // Steam Game Mode inherits parts of the KDE desktop environment.
-    // Identify Gamescope explicitly so inherited KDE variables cannot enable
-    // the desktop-only scaling compensation inside Game Mode.
-    const QString desktopSession = qEnvironmentVariable("XDG_CURRENT_DESKTOP");
-    const bool gamescopeSession =
-        desktopSession.contains("gamescope", Qt::CaseInsensitive)
-        || !qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY");
-
     // Gamescope exposes a native Wayland socket as well as XWayland. Prefer
     // Wayland so the window is a real layer-shell surface, not an X11 overlay.
     if (!qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")) {
@@ -69,22 +53,6 @@ int main(int argc, char *argv[])
     VirtualJoystick vjoy;
     OverlayInput overlayInput;
     ControlConfig controlConfig;
-    const QString desktopName = qEnvironmentVariable("DESKTOP_SESSION");
-
-    // Explicitly identify Gamescope first so inherited KDE variables cannot
-    // enable desktop-only scaling compensation inside Game Mode.
-    const bool kdeSession = !gamescopeSession
-        && (qEnvironmentVariableIsSet("KDE_FULL_SESSION")
-            || desktopSession.contains("KDE", Qt::CaseInsensitive)
-            || desktopName.contains("plasma", Qt::CaseInsensitive));
-    engine.rootContext()->setContextProperty("kdeSession", kdeSession);
-    std::fprintf(stderr,
-                 "VirtualJoy: session detection: XDG_CURRENT_DESKTOP=%s DESKTOP_SESSION=%s "
-                 "GAMESCOPE_WAYLAND_DISPLAY present=%s gamescope=%s KDE scaling compensation=%s\n",
-                 qPrintable(desktopSession), qPrintable(desktopName),
-                 qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY") ? "false" : "true",
-                 gamescopeSession ? "true" : "false", kdeSession ? "true" : "false");
-    std::fflush(stderr);
     engine.rootContext()->setContextProperty("joystick", &vjoy);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
     engine.rootContext()->setContextProperty("controlConfig", &controlConfig);
@@ -131,22 +99,6 @@ int main(int argc, char *argv[])
     overlayInput.attach(window);
     QMetaObject::invokeMethod(window, "updateInputRegion", Qt::DirectConnection);
     window->show();
-
-    // Wayland may configure the layer surface asynchronously. Log the final
-    // logical window size and DPR after the compositor has had time to respond.
-    QTimer::singleShot(1000, window, [window]() {
-        const QScreen *screen = window->screen();
-        const QSize size = window->size();
-        const qreal baseScale = qMin(size.width() / 800.0, size.height() / 480.0);
-        std::fprintf(stderr,
-                     "VirtualJoy: configured geometry: window=%dx%d windowDPR=%.3f "
-                     "screen=%dx%d screenDPR=%.3f baseUiScale=%.4f\n",
-                     size.width(), size.height(), window->devicePixelRatio(),
-                     screen ? screen->geometry().width() : 0,
-                     screen ? screen->geometry().height() : 0,
-                     screen ? screen->devicePixelRatio() : 0.0, baseScale);
-        std::fflush(stderr);
-    });
 
     return app.exec();
 }
