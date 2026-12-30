@@ -396,7 +396,11 @@ Window {
         if (entry.action === "MOUSE_RIGHT") return "Right Click";
         if (entry.action === "mouseMove") return "Touchpad";
         if (entry.action === "quit") return "Exit";
-        return entry.action;
+        if (entry.action === "SYSTEM_GUIDE") return "Steam Menu\\n(Guide)";
+        if (entry.action === "SYSTEM_QAM") return "Quick Access\\n(Guide + A)";
+        if (entry.action === "SYSTEM_KEYBOARD") return "Steam Keyboard\\n(Guide + X)";
+        if (entry.action === "SYSTEM_OVERLAY") return "Steam Overlay\\n(Shift + Tab)";
+        return entry.action.replace(/_/g, "\\n");
     }
 
     function defaultDimensions(entry) {
@@ -479,9 +483,20 @@ Window {
     }
 
     function dispatchAction(action, pressed) {
+        // Steam's Guide shortcuts must be sent as gamepad buttons on the
+        // same virtual device. Separate keyboard events are not seen as a
+        // Steam-button chord by the Game Mode shortcut handler.
         if (action === "SYSTEM_GUIDE") { joystick.button(316, pressed ? 1 : 0); return; }
-        if (action === "SYSTEM_QAM") { joystick.button(314, pressed ? 1 : 0); return; }
-        if (action === "SYSTEM_KEYBOARD") { joystick.button(316, pressed ? 1 : 0); joystick.keyboardKey(45, pressed); return; }
+        if (action === "SYSTEM_QAM") {
+            joystick.button(316, pressed ? 1 : 0); // Guide
+            joystick.button(304, pressed ? 1 : 0); // A: Quick Access
+            return;
+        }
+        if (action === "SYSTEM_KEYBOARD") {
+            joystick.button(316, pressed ? 1 : 0); // Guide
+            joystick.button(307, pressed ? 1 : 0); // X: Steam keyboard
+            return;
+        }
         if (action === "SYSTEM_OVERLAY") { joystick.keyboardKey(42, pressed); joystick.keyboardKey(15, pressed); return; }
         if (action === "quit") {
             if (pressed) Qt.quit();
