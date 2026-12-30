@@ -689,9 +689,7 @@ Window {
                 verticalAlignment: Text.AlignVCenter
                 color: addButton.enabled ? addButton.palette.buttonText : addButton.palette.mid
             }
-            x: root.s(8); y: root.s(3); width: root.s(112); height: root.s(34)
-            text: "Add element"
-            font.pixelSize: root.s(14)
+
             onClicked: {
                 root.shapeMenuOpen = false;
                 root.opacityMenuOpen = false;
@@ -719,9 +717,7 @@ Window {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: removeButton.enabled ? removeButton.palette.buttonText : removeButton.palette.mid
-            }; y: root.s(3); width: root.s(132); height: root.s(34)
-            text: "Remove element"
-            font.pixelSize: root.s(14)
+            }
             enabled: root.selectedControl !== null
             onClicked: root.removeSelectedControl()
         }
@@ -741,9 +737,7 @@ Window {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: shapeButton.enabled ? shapeButton.palette.buttonText : shapeButton.palette.mid
-            }; y: root.s(3); width: root.s(92); height: root.s(34)
-            text: "Shape"
-            font.pixelSize: root.s(14)
+            }
             enabled: root.selectedControl !== null
                 && root.selectedControl.controlType !== "leftStick"
                 && root.selectedControl.controlType !== "rightStick"
@@ -770,9 +764,7 @@ Window {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: opacityButton.enabled ? opacityButton.palette.buttonText : opacityButton.palette.mid
-            }; y: root.s(3); width: root.s(96); height: root.s(34)
-            text: "Opacity: " + Math.round(root.overlayOpacity * 100) + "%"
-            font.pixelSize: root.s(14)
+            }
             onClicked: {
                 root.addMenuOpen = false;
                 root.shapeMenuOpen = false;
@@ -795,9 +787,7 @@ Window {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: glyphButton.enabled ? glyphButton.palette.buttonText : glyphButton.palette.mid
-            }; y: root.s(3); width: root.s(76); height: root.s(34)
-            text: "Glyph"
-            font.pixelSize: root.s(14)
+            }
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
             onClicked: {
                 root.addMenuOpen = false;
@@ -821,9 +811,7 @@ Window {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: modifiersButton.enabled ? modifiersButton.palette.buttonText : modifiersButton.palette.mid
-            }; y: root.s(3); width: root.s(104); height: root.s(34)
-            text: "Modifiers"
-            font.pixelSize: root.s(14)
+            }
             enabled: root.selectedControl !== null && root.selectedControl.controlType === "keyboardKey"
             onClicked: {
                 root.addMenuOpen = false;
