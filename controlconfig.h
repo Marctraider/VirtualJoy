@@ -13,6 +13,7 @@ public:
     explicit ControlConfig(QObject *parent = nullptr);
 
     Q_INVOKABLE QVariantList availableTypes() const;
+    Q_INVOKABLE QVariantList availableMouseTypes() const;
     Q_INVOKABLE QVariantList controls() const;
     Q_INVOKABLE QVariantMap control(const QString &id) const;
     Q_INVOKABLE QString addControl(const QString &typeId);
