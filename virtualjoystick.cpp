@@ -191,8 +191,21 @@ void VirtualJoystick::steamChord(int buttonCode) {
     if (uinput_fd < 0 || (buttonCode != BTN_A && buttonCode != BTN_X))
         return;
 
-    // Steam shortcuts are edge-sensitive. Send Guide first, then the
-    // secondary gamepad button, and release them in reverse order.
+    // Serialize Guide chords so rapid taps cannot interleave their button
+    // edges or leave the Guide button logically held.
+    pendingSteamChords.enqueue(buttonCode);
+    if (!steamChordActive)
+        startNextSteamChord();
+}
+
+void VirtualJoystick::startNextSteamChord() {
+    if (pendingSteamChords.isEmpty()) {
+        steamChordActive = false;
+        return;
+    }
+
+    steamChordActive = true;
+    const int buttonCode = pendingSteamChords.dequeue();
     button(BTN_MODE, 1);
     QTimer::singleShot(80, this, [this, buttonCode]() {
         button(buttonCode, 1);
@@ -200,6 +213,7 @@ void VirtualJoystick::steamChord(int buttonCode) {
             button(buttonCode, 0);
             QTimer::singleShot(60, this, [this]() {
                 button(BTN_MODE, 0);
+                startNextSteamChord();
             });
         });
     });
