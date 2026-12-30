@@ -84,7 +84,7 @@ Window {
     // Keep this compatibility property tied to the unified effective scale.
     readonly property real uiScale: effectiveUiScale
     property real appliedUiScale: 1
-    readonly property real gridSize: 40 * effectiveUiScale
+    readonly property real gridSize: 80 * effectiveUiScale
     readonly property real reservedTopHeight: 40 * effectiveUiScale
     function s(value) { return value * effectiveUiScale; }
     function saveControlGeometry(control) {
