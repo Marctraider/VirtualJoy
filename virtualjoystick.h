@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QQueue>
 #include <linux/uinput.h>
 
 class VirtualJoystick : public QObject
@@ -28,6 +29,9 @@ private:
     int absolute_mouse_fd;
     int keyboard_fd;
     void emit_event(uint16_t type, uint16_t code, int32_t value);
+    void startNextSteamChord();
+    QQueue<int> pendingSteamChords;
+    bool steamChordActive = false;
 };
 
 #endif // VIRTUALJOYSTICK_H
