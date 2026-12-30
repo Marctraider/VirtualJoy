@@ -26,6 +26,10 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RZ);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT0X);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT0Y);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT1X);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT1Y);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT2X);
+    ioctl(uinput_fd, UI_SET_ABSBIT, ABS_HAT2Y);
     ioctl(uinput_fd, UI_SET_EVBIT, EV_KEY);
     ioctl(uinput_fd, UI_SET_EVBIT, EV_SYN);
 
@@ -37,8 +41,14 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_SELECT);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_MODE);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_BASE); // Steam Deck Quick Access button
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_THUMB);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_THUMB2);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_THUMBL);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_THUMBR);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TRIGGER_HAPPY1);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TRIGGER_HAPPY2);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TRIGGER_HAPPY3);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TRIGGER_HAPPY4);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_UP);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_DOWN);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_LEFT);
@@ -51,14 +61,15 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
 
     struct uinput_user_dev uidev;
     memset(&uidev, 0, sizeof(uidev));
-    snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "Virtual Gamepad");
-    // Present as a standard Xbox 360 gamepad so SDL/Steam apply a known
-    // controller mapping, including the Guide button. The previous arbitrary
-    // VID/PID left BTN_MODE and Guide chords unmapped in Steam.
+    snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "Valve Software Steam Deck Controller");
+    // Match the Steam Deck built-in controller identity. Steam/SDL then
+    // recognize BTN_MODE as the Steam button and BTN_BASE as Quick Access.
+    // The previous generic IDs were treated as an ordinary gamepad, so
+    // Steam's handheld system-button actions were never associated with it.
     uidev.id.bustype = BUS_USB;
-    uidev.id.vendor  = 0x045e;
-    uidev.id.product = 0x028e;
-    uidev.id.version = 1;
+    uidev.id.vendor  = 0x28de;
+    uidev.id.product = 0x1205;
+    uidev.id.version = 0x0111;
 
     // Define axis range
     uidev.absmin[ABS_X] = -32767;
@@ -76,8 +87,10 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     uidev.absflat[ABS_RY] = 15;
     uidev.absmin[ABS_Z] = 0; uidev.absmax[ABS_Z] = 255;
     uidev.absmin[ABS_RZ] = 0; uidev.absmax[ABS_RZ] = 255;
-    uidev.absmin[ABS_HAT0X] = -1; uidev.absmax[ABS_HAT0X] = 1;
-    uidev.absmin[ABS_HAT0Y] = -1; uidev.absmax[ABS_HAT0Y] = 1;
+    for (int axis : {ABS_HAT0X, ABS_HAT1X, ABS_HAT2X, ABS_HAT0Y, ABS_HAT1Y, ABS_HAT2Y}) {
+        uidev.absmin[axis] = -1;
+        uidev.absmax[axis] = 1;
+    }
 
     write(uinput_fd, &uidev, sizeof(uidev));
     ioctl(uinput_fd, UI_DEV_CREATE);
@@ -270,11 +283,11 @@ void VirtualJoystick::startNextSteamChord() {
     steamChordActive = true;
     const int buttonCode = pendingSteamChords.dequeue();
     button(BTN_MODE, 1);
-    QTimer::singleShot(80, this, [this, buttonCode]() {
+    QTimer::singleShot(120, this, [this, buttonCode]() {
         button(buttonCode, 1);
-        QTimer::singleShot(120, this, [this, buttonCode]() {
+        QTimer::singleShot(450, this, [this, buttonCode]() {
             button(buttonCode, 0);
-            QTimer::singleShot(60, this, [this]() {
+            QTimer::singleShot(80, this, [this]() {
                 button(BTN_MODE, 0);
                 startNextSteamChord();
             });
