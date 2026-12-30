@@ -592,20 +592,8 @@ Window {
         onTriggered: root.validateControlGeometry()
     }
 
-    onWidthChanged: {
-        console.info("VirtualJoy KDE scaling diagnostic: QML width=", width,
-                     "height=", height, "effectiveUiScale=", effectiveUiScale,
-                     "Screen=", Screen.width, "x", Screen.height,
-                     "Screen DPR=", Screen.devicePixelRatio);
-        if (visible && !geometryValidated) geometryValidationTimer.restart();
-    }
-    onHeightChanged: {
-        console.info("VirtualJoy KDE scaling diagnostic: QML width=", width,
-                     "height=", height, "effectiveUiScale=", effectiveUiScale,
-                     "Screen=", Screen.width, "x", Screen.height,
-                     "Screen DPR=", Screen.devicePixelRatio);
-        if (visible && !geometryValidated) geometryValidationTimer.restart();
-    }
+    onWidthChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
+    onHeightChanged: if (visible && !geometryValidated) geometryValidationTimer.restart()
     onEffectiveUiScaleChanged: {
         if (appliedUiScale <= 0 || Math.abs(effectiveUiScale - appliedUiScale) < 0.0001) return;
         var factor = effectiveUiScale / appliedUiScale;
@@ -1058,9 +1046,6 @@ Window {
     }
 
     Component.onCompleted: {
-        console.info("VirtualJoy KDE scaling diagnostic: initial QML size=", width, "x", height,
-                     "effectiveUiScale=", effectiveUiScale, "Screen=", Screen.width, "x", Screen.height,
-                     "Screen DPR=", Screen.devicePixelRatio);
         loadControls();
         appliedUiScale = effectiveUiScale;
     }
