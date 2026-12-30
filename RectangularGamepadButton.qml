@@ -49,19 +49,84 @@ Button {
         border.color: rectangularButton.isSelected ? "#f5c542" : rectangularButton.mode === 1 ? "#35c96f" : "gray"
     }
 
-    contentItem: Text {
-        id: rectangularButtonLabel
-        anchors.fill: parent
-        anchors.margins: 1
-        text: rectangularButton.glyph.length > 0 ? rectangularButton.glyph : rectangularButton.label
-        color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
-        font.bold: true
-        font.pixelSize: Math.max(rectangularButton.uiScale, Math.min(rectangularButton.width, rectangularButton.height) * 0.55)
-        fontSizeMode: Text.Fit
-        minimumPixelSize: 1
-        wrapMode: Text.WordWrap
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+    contentItem: Item {
+        Text {
+            id: rectangularButtonLabel
+            anchors.fill: parent
+            anchors.margins: 1
+            visible: !rectangularButton.glyph.startsWith("icon:")
+            text: rectangularButton.glyph.length > 0 ? rectangularButton.glyph : rectangularButton.label
+            color: rectangularButton.mode === 1 ? "#35c96f" : "gray"
+            font.bold: true
+            font.pixelSize: Math.max(rectangularButton.uiScale, Math.min(rectangularButton.width, rectangularButton.height) * 0.55)
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 1
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        Canvas {
+            id: glyphCanvas
+            anchors.centerIn: parent
+            width: Math.min(parent.width, parent.height) * 0.62
+            height: width
+            visible: rectangularButton.glyph.startsWith("icon:")
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                ctx.strokeStyle = rectangularButton.mode === 1 ? "#35c96f" : "#b8b8b8";
+                ctx.fillStyle = ctx.strokeStyle;
+                ctx.lineWidth = Math.max(2, width * 0.055);
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                var g = rectangularButton.glyph;
+                if (g === "icon:steam") {
+                    ctx.beginPath(); ctx.arc(width*0.52,height*0.48,width*0.38,0,Math.PI*2); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(width*0.67,height*0.31,width*0.13,0,Math.PI*2); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(width*0.67,height*0.31,width*0.045,0,Math.PI*2); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(width*0.18,height*0.66); ctx.lineTo(width*0.43,height*0.53); ctx.lineTo(width*0.57,height*0.61); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(width*0.62,height*0.62,width*0.16,0,Math.PI*2); ctx.stroke();
+                } else if (g === "icon:keyboard") {
+                    ctx.beginPath(); ctx.roundRect(width*0.06,height*0.22,width*0.88,height*0.56,width*0.07); ctx.stroke();
+                    for (var row=0; row<2; ++row) for (var col=0; col<6; ++col) {
+                        ctx.beginPath(); ctx.roundRect(width*(0.14+col*0.125),height*(0.31+row*0.17),width*0.07,height*0.09,width*0.015); ctx.fill();
+                    }
+                    ctx.beginPath(); ctx.roundRect(width*0.31,height*0.68,width*0.38,height*0.045,width*0.02); ctx.fill();
+                } else if (g === "icon:gamepad") {
+                    ctx.beginPath(); ctx.moveTo(width*0.23,height*0.35); ctx.quadraticCurveTo(width*0.5,height*0.22,width*0.77,height*0.35); ctx.lineTo(width*0.9,height*0.72); ctx.quadraticCurveTo(width*0.83,height*0.88,width*0.68,height*0.74); ctx.lineTo(width*0.32,height*0.74); ctx.quadraticCurveTo(width*0.17,height*0.88,width*0.1,height*0.72); ctx.closePath(); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(width*0.27,height*0.43); ctx.lineTo(width*0.27,height*0.63); ctx.moveTo(width*0.17,height*0.53); ctx.lineTo(width*0.37,height*0.53); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(width*0.68,height*0.48,width*0.035,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(width*0.78,height*0.6,width*0.035,0,Math.PI*2); ctx.fill();
+                } else if (g === "icon:mouse" || g === "icon:touch") {
+                    ctx.beginPath(); ctx.roundRect(width*0.27,height*0.08,width*0.46,height*0.84,width*0.22); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(width*0.5,height*0.1); ctx.lineTo(width*0.5,height*0.44); ctx.stroke();
+                    if (g === "icon:touch") { ctx.beginPath(); ctx.arc(width*0.5,height*0.52,width*0.12,0,Math.PI*2); ctx.stroke(); }
+                } else if (g === "icon:power") {
+                    ctx.beginPath(); ctx.arc(width*0.5,height*0.55,width*0.32,Math.PI*0.2,Math.PI*1.8); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(width*0.5,height*0.08); ctx.lineTo(width*0.5,height*0.52); ctx.stroke();
+                } else if (g === "icon:home") {
+                    ctx.beginPath(); ctx.moveTo(width*0.1,height*0.48); ctx.lineTo(width*0.5,height*0.12); ctx.lineTo(width*0.9,height*0.48); ctx.moveTo(width*0.22,height*0.43); ctx.lineTo(width*0.22,height*0.88); ctx.lineTo(width*0.78,height*0.88); ctx.lineTo(width*0.78,height*0.43); ctx.stroke();
+                } else if (g === "icon:back") {
+                    ctx.beginPath(); ctx.moveTo(width*0.84,height*0.5); ctx.lineTo(width*0.18,height*0.5); ctx.lineTo(width*0.46,height*0.22); ctx.moveTo(width*0.18,height*0.5); ctx.lineTo(width*0.46,height*0.78); ctx.stroke();
+                } else if (g === "icon:menu") {
+                    for (var j=0;j<3;++j) { ctx.beginPath(); ctx.moveTo(width*0.18,height*(0.3+j*0.2)); ctx.lineTo(width*0.82,height*(0.3+j*0.2)); ctx.stroke(); }
+                } else if (g === "icon:settings") {
+                    ctx.beginPath(); ctx.arc(width*0.5,height*0.5,width*0.29,0,Math.PI*2); ctx.stroke(); ctx.beginPath(); ctx.arc(width*0.5,height*0.5,width*0.1,0,Math.PI*2); ctx.stroke();
+                    for(var k=0;k<8;++k){var a=k*Math.PI/4;ctx.beginPath();ctx.moveTo(width*(0.5+Math.cos(a)*0.3),height*(0.5+Math.sin(a)*0.3));ctx.lineTo(width*(0.5+Math.cos(a)*0.43),height*(0.5+Math.sin(a)*0.43));ctx.stroke();}
+                } else if (g === "icon:volume" || g === "icon:mute") {
+                    ctx.beginPath(); ctx.moveTo(width*0.12,height*0.42); ctx.lineTo(width*0.3,height*0.42); ctx.lineTo(width*0.52,height*0.24); ctx.lineTo(width*0.52,height*0.76); ctx.lineTo(width*0.3,height*0.58); ctx.lineTo(width*0.12,height*0.58); ctx.closePath(); ctx.stroke();
+                    if (g === "icon:mute") { ctx.beginPath(); ctx.moveTo(width*0.64,height*0.36); ctx.lineTo(width*0.88,height*0.64); ctx.moveTo(width*0.88,height*0.36); ctx.lineTo(width*0.64,height*0.64); ctx.stroke(); }
+                    else { ctx.beginPath(); ctx.arc(width*0.48,height*0.5,width*0.32,-0.8,0.8); ctx.stroke(); }
+                } else if (g === "icon:mic") {
+                    ctx.beginPath(); ctx.roundRect(width*0.38,height*0.1,width*0.24,height*0.5,width*0.12); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(width*0.5,height*0.48,width*0.3,0,Math.PI); ctx.stroke(); ctx.beginPath(); ctx.moveTo(width*0.5,height*0.78); ctx.lineTo(width*0.5,height*0.94); ctx.moveTo(width*0.34,height*0.94); ctx.lineTo(width*0.66,height*0.94); ctx.stroke();
+                } else if (g === "icon:display") {
+                    ctx.beginPath(); ctx.roundRect(width*0.08,height*0.12,width*0.84,height*0.62,width*0.04); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(width*0.5,height*0.75); ctx.lineTo(width*0.5,height*0.9); ctx.moveTo(width*0.3,height*0.9); ctx.lineTo(width*0.7,height*0.9); ctx.stroke();
+                }
+            }
+            onVisibleChanged: requestPaint()
+            Component.onCompleted: requestPaint()
+        }
     }
 
     MultiPointTouchArea {
