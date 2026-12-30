@@ -30,6 +30,8 @@ Item {
     property real totalTouchTravel: 0
     property real lastTouchX: 0
     property real lastTouchY: 0
+    property real lastSecondTouchX: 0
+    property real lastSecondTouchY: 0
     property real fractionalX: 0
     property real fractionalY: 0
 
@@ -55,8 +57,16 @@ Item {
             var point = area.touchPoints[0];
             lastTouchX = point.x;
             lastTouchY = point.y;
-        } else {
-            maximumTouchCount = Math.max(maximumTouchCount, count);
+            if (count >= 2) {
+                lastSecondTouchX = area.touchPoints[1].x;
+                lastSecondTouchY = area.touchPoints[1].y;
+            }
+        } else if (count > maximumTouchCount) {
+            maximumTouchCount = count;
+            if (count >= 2) {
+                lastSecondTouchX = area.touchPoints[1].x;
+                lastSecondTouchY = area.touchPoints[1].y;
+            }
         }
     }
 
@@ -158,8 +168,23 @@ Item {
             }
 
             touchpad.beginTouch();
-            if (!touchpad.touchActive || touchpad.maximumTouchCount !== 1 || touchpad.pressedCount() !== 1)
+            if (!touchpad.touchActive) return;
+            if (touchpad.maximumTouchCount >= 2) {
+                var first = area.touchPoints[0];
+                var second = area.touchPoints[1];
+                if (first.pressed) {
+                    touchpad.totalTouchTravel += Math.abs(first.x - touchpad.lastTouchX) + Math.abs(first.y - touchpad.lastTouchY);
+                    touchpad.lastTouchX = first.x;
+                    touchpad.lastTouchY = first.y;
+                }
+                if (second.pressed) {
+                    touchpad.totalTouchTravel += Math.abs(second.x - touchpad.lastSecondTouchX) + Math.abs(second.y - touchpad.lastSecondTouchY);
+                    touchpad.lastSecondTouchX = second.x;
+                    touchpad.lastSecondTouchY = second.y;
+                }
                 return;
+            }
+            if (touchpad.pressedCount() !== 1) return;
             var dx = point.x - touchpad.lastTouchX;
             var dy = point.y - touchpad.lastTouchY;
             touchpad.lastTouchX = point.x;
