@@ -85,7 +85,7 @@ Window {
     readonly property real uiScale: effectiveUiScale
     property real appliedUiScale: 1
     readonly property real gridSize: 80 * effectiveUiScale
-    readonly property real reservedTopHeight: 40 * effectiveUiScale
+    readonly property real reservedTopHeight: 80 * effectiveUiScale
     function s(value) { return value * effectiveUiScale; }
     function saveControlGeometry(control) {
         controlConfig.saveGeometry(control.settingsKey,
@@ -378,14 +378,14 @@ Window {
 
     function createControl(entry, isNew) {
         var dimensions = defaultDimensions(entry);
-        var width = entry.width >= 40 ? entry.width * effectiveUiScale : dimensions.width * effectiveUiScale;
-        var height = entry.height >= 40 ? entry.height * effectiveUiScale : dimensions.height * effectiveUiScale;
+        var width = entry.width >= 80 ? entry.width * effectiveUiScale : dimensions.width * effectiveUiScale;
+        var height = entry.height >= 80 ? entry.height * effectiveUiScale : dimensions.height * effectiveUiScale;
         if (entry.kind === "joystick" || entry.kind === "dpad" || entry.shape === "circle" || (!entry.shape && entry.kind === "round")) height = width;
         var props = {
             settingsKey: entry.id,
             label: controlLabel(entry),
             x: entry.x >= 0 ? entry.x * effectiveUiScale : 0,
-            y: entry.y >= 40 ? entry.y * effectiveUiScale : reservedTopHeight,
+            y: entry.y >= 80 ? entry.y * effectiveUiScale : reservedTopHeight,
             width: width,
             height: height,
             mode: root.mode,
@@ -652,7 +652,7 @@ Window {
         objectName: "modeButton"
         layoutReserved: true
         x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) * root.effectiveUiScale : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
-        y: Number(controlConfig.value("btnMode_Y", -1)) >= 40 ? Number(controlConfig.value("btnMode_Y", -1)) * root.effectiveUiScale : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
+        y: Number(controlConfig.value("btnMode_Y", -1)) >= 80 ? Number(controlConfig.value("btnMode_Y", -1)) * root.effectiveUiScale : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
         width: root.gridSize; height: root.gridSize
         label: "Mode"
         mode: root.mode
@@ -973,7 +973,7 @@ Window {
                 clip: true
                 model: root.glyphChoices
                 delegate: Button {
-                    width: root.s(40); height: root.s(40)
+                    width: root.s(80); height: root.s(80)
                     text: modelData.symbol
                     font.pixelSize: root.s(22)
                     onClicked: root.setSelectedGlyph(modelData.symbol)
