@@ -34,10 +34,7 @@ GAME_FINISHED=0
 
 # Start the overlay without Steam's injected preload libraries. Keep it in the
 # background, but always reap it before this launcher exits.
-(
-    env -u LD_PRELOAD "$SCRIPT_DIR/VirtualJoy"
-    echo "VirtualJoy exit status=$?"
-) >>"$LOG_FILE" 2>&1 &
+env -u LD_PRELOAD "$SCRIPT_DIR/VirtualJoy" >>"$LOG_FILE" 2>&1 &
 OVERLAY_PID=$!
 
 cleanup() {
@@ -60,7 +57,9 @@ cleanup() {
         fi
     fi
 
-    wait "$OVERLAY_PID" 2>/dev/null || true
+    wait "$OVERLAY_PID" 2>/dev/null
+    local overlay_status=$?
+    echo "VirtualJoy exit status=$overlay_status" >>"$LOG_FILE"
     if [[ "$GAME_FINISHED" -eq 0 ]]; then
         wait "$GAME_PID" 2>/dev/null || true
     fi
