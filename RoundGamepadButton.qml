@@ -50,7 +50,7 @@ Button {
             text: "A"
             color: roundButton.mode === 1 ? "#35c96f" : "gray"
             font.bold: true
-            font.pixelSize: Math.max(roundButton.uiScale, Math.min(24 * roundButton.uiScale, Math.min(roundButton.width, roundButton.height) * 0.55))
+            font.pixelSize: Math.max(roundButton.uiScale, Math.min(roundButton.width, roundButton.height) * 0.55)
             fontSizeMode: Text.Fit
             minimumPixelSize: 1
             wrapMode: Text.NoWrap
