@@ -47,7 +47,14 @@ Window {
         { symbol: "⏮", name: "Previous" }, { symbol: "▶", name: "Play" }, { symbol: "Ⅱ", name: "Pause" }, { symbol: "⏹", name: "Stop" },
         { symbol: "⏭", name: "Next" }, { symbol: "🔊", name: "Volume" }, { symbol: "🔉", name: "Volume down" }, { symbol: "🔇", name: "Mute" },
         { symbol: "＋", name: "Plus" }, { symbol: "－", name: "Minus" }, { symbol: "✓", name: "Confirm" }, { symbol: "✕", name: "Cancel" },
-        { symbol: "★", name: "Star" }, { symbol: "♥", name: "Heart" }, { symbol: "☰", name: "Menu" }, { symbol: "⚙", name: "Settings" }
+        { symbol: "★", name: "Star" }, { symbol: "♥", name: "Heart" }, { symbol: "☰", name: "Menu" }, { symbol: "⚙", name: "Settings" },
+        { symbol: "icon:steam", name: "SteamOS" }, { symbol: "icon:keyboard", name: "Keyboard" },
+        { symbol: "icon:gamepad", name: "Gamepad" }, { symbol: "icon:mouse", name: "Mouse" },
+        { symbol: "icon:power", name: "Power" }, { symbol: "icon:home", name: "Home" },
+        { symbol: "icon:back", name: "Back" }, { symbol: "icon:menu", name: "Menu" },
+        { symbol: "icon:settings", name: "Settings" }, { symbol: "icon:volume", name: "Volume" },
+        { symbol: "icon:mute", name: "Mute" }, { symbol: "icon:mic", name: "Microphone" },
+        { symbol: "icon:touch", name: "Touch" }, { symbol: "icon:display", name: "Display" }
     ]
     readonly property var modifierChoices: [
         { id: "LCtrl", label: "Left Ctrl" }, { id: "RCtrl", label: "Right Ctrl" },
@@ -487,16 +494,8 @@ Window {
         // same virtual device. Separate keyboard events are not seen as a
         // Steam-button chord by the Game Mode shortcut handler.
         if (action === "SYSTEM_GUIDE") { joystick.button(316, pressed ? 1 : 0); return; }
-        if (action === "SYSTEM_QAM") {
-            joystick.button(316, pressed ? 1 : 0); // Guide
-            joystick.button(304, pressed ? 1 : 0); // A: Quick Access
-            return;
-        }
-        if (action === "SYSTEM_KEYBOARD") {
-            joystick.button(316, pressed ? 1 : 0); // Guide
-            joystick.button(307, pressed ? 1 : 0); // X: Steam keyboard
-            return;
-        }
+        if (action === "SYSTEM_QAM") { if (pressed) joystick.steamChord(304); return; }
+        if (action === "SYSTEM_KEYBOARD") { if (pressed) joystick.steamChord(307); return; }
         if (action === "SYSTEM_OVERLAY") { joystick.keyboardKey(42, pressed); joystick.keyboardKey(15, pressed); return; }
         if (action === "quit") {
             if (pressed) Qt.quit();
@@ -1344,8 +1343,8 @@ Window {
                 model: root.glyphChoices
                 delegate: Button {
                     width: root.s(80); height: root.s(80)
-                    text: modelData.symbol
-                    font.pixelSize: root.s(22)
+                    text: modelData.name
+                    font.pixelSize: root.s(12)
                     onClicked: root.setSelectedGlyph(modelData.symbol)
                 }
             }
