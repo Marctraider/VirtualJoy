@@ -27,25 +27,13 @@ static void ensureConfigFileExists()
 
 int main(int argc, char *argv[])
 {
-    // Steam Game Mode inherits parts of the KDE desktop environment. Qt reads
-    // these variables before creating the QGuiApplication, so clear desktop
-    // scaling overrides in Gamescope even when KDE session variables remain.
+    // Steam Game Mode inherits parts of the KDE desktop environment.
+    // Identify Gamescope explicitly so inherited KDE variables cannot enable
+    // the desktop-only scaling compensation inside Game Mode.
     const QString desktopSession = qEnvironmentVariable("XDG_CURRENT_DESKTOP");
     const bool gamescopeSession =
         desktopSession.contains("gamescope", Qt::CaseInsensitive)
         || !qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY");
-    if (gamescopeSession) {
-        const char *qtScaleVariables[] = {
-            "QT_SCALE_FACTOR",
-            "QT_SCREEN_SCALE_FACTORS",
-            "QT_AUTO_SCREEN_SCALE_FACTOR",
-            "QT_DEVICE_PIXEL_RATIO",
-            "QT_FONT_DPI",
-            "QT_WAYLAND_FORCE_DPI"
-        };
-        for (const char *name : qtScaleVariables)
-            qunsetenv(name);
-    }
 
     // Gamescope exposes a native Wayland socket as well as XWayland. Prefer
     // Wayland so the window is a real layer-shell surface, not an X11 overlay.
