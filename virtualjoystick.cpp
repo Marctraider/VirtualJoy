@@ -87,7 +87,8 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     uidev.absflat[ABS_RY] = 15;
     uidev.absmin[ABS_Z] = 0; uidev.absmax[ABS_Z] = 255;
     uidev.absmin[ABS_RZ] = 0; uidev.absmax[ABS_RZ] = 255;
-    for (int axis : {ABS_HAT0X, ABS_HAT1X, ABS_HAT2X, ABS_HAT0Y, ABS_HAT1Y, ABS_HAT2Y}) {
+    const int hatAxes[] = {ABS_HAT0X, ABS_HAT1X, ABS_HAT2X, ABS_HAT0Y, ABS_HAT1Y, ABS_HAT2Y};
+    for (int axis : hatAxes) {
         uidev.absmin[axis] = -1;
         uidev.absmax[axis] = 1;
     }
