@@ -104,15 +104,17 @@ Button {
             }
         }
 
-        onReleased: {
-            if (roundButton.mode === 0) {
+        function finishTouch() {
+            if (roundButton.mode === 0)
                 roundButton.buttonReleased();
-            }
             body.color = "transparent";
             body.opacity = 0.6;
             roundButton.resizing = false;
             if (roundButton.editorRoot) roundButton.editorRoot.hideGuides();
         }
+
+        onReleased: finishTouch()
+        onCanceled: finishTouch()
     }
 
     Component.onCompleted: {
