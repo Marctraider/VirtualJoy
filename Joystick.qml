@@ -56,6 +56,23 @@ Item {
         border.color: stick.mode === 0 && stick.atMaximum ? "white"
             : stick.isSelected ? "#f5c542" : stick.mode === 1 ? "#35c96f" : "gray"
 
+        // Edit-mode preview of the neutral input radius. This is sized
+        // against the same maximum knob travel used by the joystick output.
+        Rectangle {
+            id: deadzonePreview
+            readonly property real previewRadius: knob.maxDist
+                * Math.max(0, Math.min(30, stick.deadzonePercent)) / 100
+            visible: stick.mode === 1 && stick.deadzonePercent > 0
+            width: previewRadius * 2
+            height: previewRadius * 2
+            radius: width / 2
+            color: "#5535c96f"
+            border.color: "#35c96f"
+            border.width: Math.max(1, stick.uiScale)
+            anchors.centerIn: parent
+            z: 1
+        }
+
         Rectangle {
             id: knob
             width: base.width * 0.4
