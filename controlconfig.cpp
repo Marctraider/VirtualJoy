@@ -31,13 +31,25 @@ QVariantMap ControlConfig::typeDefinition(const QString &typeId) const
         {{QStringLiteral("id"), QStringLiteral("btnTL2")}, {QStringLiteral("label"), QStringLiteral("TL2")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("TL2")}},
         {{QStringLiteral("id"), QStringLiteral("btnTR2")}, {QStringLiteral("label"), QStringLiteral("TR2")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("TR2")}},
         {{QStringLiteral("id"), QStringLiteral("btnExit")}, {QStringLiteral("label"), QStringLiteral("Exit")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("quit")}},
-        {{QStringLiteral("id"), QStringLiteral("keyboardKey")}, {QStringLiteral("label"), QStringLiteral("Keyboard key")}, {QStringLiteral("kind"), QStringLiteral("keyboard")}, {QStringLiteral("action"), QStringLiteral("keyboard")}}
+        {{QStringLiteral("id"), QStringLiteral("keyboardKey")}, {QStringLiteral("label"), QStringLiteral("Keyboard key")}, {QStringLiteral("kind"), QStringLiteral("keyboard")}, {QStringLiteral("action"), QStringLiteral("keyboard")}},
+        {{QStringLiteral("id"), QStringLiteral("mouseLeft")}, {QStringLiteral("label"), QStringLiteral("Left click")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("MOUSE_LEFT")}},
+        {{QStringLiteral("id"), QStringLiteral("mouseRight")}, {QStringLiteral("label"), QStringLiteral("Right click")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("MOUSE_RIGHT")}},
+        {{QStringLiteral("id"), QStringLiteral("touchpad")}, {QStringLiteral("label"), QStringLiteral("Touchpad")}, {QStringLiteral("kind"), QStringLiteral("touchpad")}, {QStringLiteral("action"), QStringLiteral("mouseMove")}}
     };
     for (const auto &definition : definitions) {
         if (definition.value(QStringLiteral("id")).toString() == typeId)
             return definition;
     }
     return {};
+}
+
+QVariantList ControlConfig::availableMouseTypes() const
+{
+    const QStringList ids = { QStringLiteral("mouseLeft"), QStringLiteral("mouseRight"), QStringLiteral("touchpad") };
+    QVariantList result;
+    for (const QString &id : ids)
+        result.append(typeDefinition(id));
+    return result;
 }
 
 QVariantList ControlConfig::availableTypes() const
