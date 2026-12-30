@@ -108,6 +108,10 @@ Item {
             ctx.closePath();
             ctx.fillStyle = "rgba(85, 85, 85, 0.72)";
             ctx.fill();
+
+            ctx.lineWidth = 3 * dpad.uiScale;
+            ctx.strokeStyle = dpad.isSelected ? "#f5c542" : dpad.mode === 1 ? "#35c96f" : "gray";
+            ctx.stroke();
         }
     }
 
