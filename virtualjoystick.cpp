@@ -7,6 +7,7 @@
 #include <QDebug>
 #include <algorithm>
 #include <QTimer>
+#include <QHash>
 #include <linux/input-event-codes.h>
 
 
@@ -105,9 +106,8 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     if (keyboard_fd >= 0) {
         ioctl(keyboard_fd, UI_SET_EVBIT, EV_KEY);
         ioctl(keyboard_fd, UI_SET_EVBIT, EV_SYN);
-        ioctl(keyboard_fd, UI_SET_KEYBIT, KEY_LEFTSHIFT);
-        ioctl(keyboard_fd, UI_SET_KEYBIT, KEY_TAB);
-        ioctl(keyboard_fd, UI_SET_KEYBIT, KEY_X);
+        for (int code = 1; code <= KEY_MAX; ++code)
+            ioctl(keyboard_fd, UI_SET_KEYBIT, code);
         struct uinput_user_dev keyboard{};
         snprintf(keyboard.name, UINPUT_MAX_NAME_SIZE, "VirtualJoy System Keyboard");
         keyboard.id.bustype = BUS_USB;
@@ -203,6 +203,42 @@ void VirtualJoystick::steamChord(int buttonCode) {
             });
         });
     });
+}
+
+
+void VirtualJoystick::keyboardKeyByName(const QString &key, bool pressed) {
+    static const QHash<QString, int> codes = [] {
+        QHash<QString, int> m;
+        const int letters[] = { KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_M,
+                                KEY_N, KEY_O, KEY_P, KEY_Q, KEY_R, KEY_S, KEY_T, KEY_U, KEY_V, KEY_W, KEY_X, KEY_Y, KEY_Z };
+        const QString alphabet = QStringLiteral("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+        for (int i = 0; i < alphabet.size(); ++i) m.insert(QString(alphabet.at(i)), letters[i]);
+        const int digits[] = { KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9 };
+        for (int i = 0; i < 10; ++i) m.insert(QString::number(i), digits[i]);
+        for (int i = 1; i <= 12; ++i) m.insert(QStringLiteral("F%1").arg(i), KEY_F1 + i - 1);
+        for (int i = 13; i <= 24; ++i) m.insert(QStringLiteral("F%1").arg(i), KEY_F13 + i - 13);
+        m.insert("Space", KEY_SPACE); m.insert("Enter", KEY_ENTER); m.insert("Escape", KEY_ESC);
+        m.insert("Tab", KEY_TAB); m.insert("Backspace", KEY_BACKSPACE); m.insert("Delete", KEY_DELETE);
+        m.insert("Insert", KEY_INSERT); m.insert("Home", KEY_HOME); m.insert("End", KEY_END);
+        m.insert("PageUp", KEY_PAGEUP); m.insert("PageDown", KEY_PAGEDOWN); m.insert("Up", KEY_UP);
+        m.insert("Down", KEY_DOWN); m.insert("Left", KEY_LEFT); m.insert("Right", KEY_RIGHT);
+        m.insert("CapsLock", KEY_CAPSLOCK); m.insert("NumLock", KEY_NUMLOCK); m.insert("ScrollLock", KEY_SCROLLLOCK);
+        m.insert("PrintScreen", KEY_SYSRQ); m.insert("Pause", KEY_PAUSE); m.insert("Menu", KEY_MENU);
+        m.insert("Minus", KEY_MINUS); m.insert("Equal", KEY_EQUAL); m.insert("LeftBracket", KEY_LEFTBRACE);
+        m.insert("RightBracket", KEY_RIGHTBRACE); m.insert("Backslash", KEY_BACKSLASH); m.insert("Semicolon", KEY_SEMICOLON);
+        m.insert("Apostrophe", KEY_APOSTROPHE); m.insert("Comma", KEY_COMMA); m.insert("Period", KEY_DOT); m.insert("Slash", KEY_SLASH);
+        for (int i = 0; i < 10; ++i) m.insert(QStringLiteral("Numpad%1").arg(i), KEY_KP0 + i);
+        m.insert("NumpadAdd", KEY_KPPLUS); m.insert("NumpadSubtract", KEY_KPMINUS);
+        m.insert("NumpadMultiply", KEY_KPASTERISK); m.insert("NumpadDivide", KEY_KPSLASH);
+        m.insert("NumpadEnter", KEY_KPENTER); m.insert("NumpadDecimal", KEY_KPDOT);
+        m.insert("LCtrl", KEY_LEFTCTRL); m.insert("RCtrl", KEY_RIGHTCTRL);
+        m.insert("LShift", KEY_LEFTSHIFT); m.insert("RShift", KEY_RIGHTSHIFT);
+        m.insert("LAlt", KEY_LEFTALT); m.insert("RAlt", KEY_RIGHTALT);
+        m.insert("LSuper", KEY_LEFTMETA); m.insert("RSuper", KEY_RIGHTMETA);
+        return m;
+    }();
+    const auto it = codes.constFind(key);
+    if (it != codes.constEnd()) keyboardKey(it.value(), pressed);
 }
 
 void VirtualJoystick::moveAbsoluteMouse(int x, int y, bool pressed) {
