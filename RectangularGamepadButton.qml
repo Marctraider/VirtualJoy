@@ -44,7 +44,7 @@ Button {
         id: body
         color: "transparent"
         opacity: 0.6
-        border.width: 2 * rectangularButton.uiScale
+        border.width: 3 * rectangularButton.uiScale
         radius: rectangularButton.displayShape === "circle" ? Math.min(width, height) / 2 : 0
         border.color: rectangularButton.isSelected ? "#f5c542" : rectangularButton.mode === 1 ? "#35c96f" : "gray"
     }
