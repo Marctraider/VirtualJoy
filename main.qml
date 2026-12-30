@@ -403,10 +403,10 @@ Window {
         if (entry.action === "MOUSE_RIGHT") return "Right Click";
         if (entry.action === "mouseMove") return "Touchpad";
         if (entry.action === "quit") return "Exit";
-        if (entry.action === "SYSTEM_GUIDE") return "Steam Menu\n(Guide)";
-        if (entry.action === "SYSTEM_QAM") return "Quick Access\n(Guide + A)";
-        if (entry.action === "SYSTEM_KEYBOARD") return "Steam Keyboard\n(Guide + X)";
-        if (entry.action === "SYSTEM_OVERLAY") return "Steam Overlay\n(Shift + Tab)";
+        if (entry.action === "SYSTEM_GUIDE") return "Steam Menu";
+        if (entry.action === "SYSTEM_QAM") return "Quick Access";
+        if (entry.action === "SYSTEM_KEYBOARD") return "Steam Keyboard";
+        if (entry.action === "SYSTEM_OVERLAY") return "Steam Overlay";
         return entry.action.replace(/_/g, "\n");
     }
 
