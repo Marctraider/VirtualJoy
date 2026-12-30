@@ -414,6 +414,13 @@ Window {
         controlConfig.setValue(selectedControl.settingsKey + "_HoldButton", button);
     }
 
+    function setSelectedTouchpadHoldDuration(seconds) {
+        if (!selectedControl || selectedControl.controlType !== "touchpad") return;
+        var safeSeconds = Math.max(1, Math.min(5, Math.round(seconds)));
+        selectedControl.holdDurationSeconds = safeSeconds;
+        controlConfig.setValue(selectedControl.settingsKey + "_HoldDuration", safeSeconds);
+    }
+
     function setSelectedJoystickDeadzone(percent) {
         if (!selectedControl
                 || (selectedControl.controlType !== "leftStick" && selectedControl.controlType !== "rightStick"))
@@ -464,6 +471,7 @@ Window {
             axisMode: String(controlConfig.value(entry.id + "_AxisMode", "absolute")),
             relativeSensitivity: Number(controlConfig.value(entry.id + "_RelativeSensitivity", 100)),
             holdButton: String(controlConfig.value(entry.id + "_HoldButton", "none")),
+            holdDurationSeconds: Number(controlConfig.value(entry.id + "_HoldDuration", 1)),
             pointerMode: String(controlConfig.value(entry.id + "_PointerMode", "relative")),
             sensitivity: Number(controlConfig.value(entry.id + "_Sensitivity", 100)),
             isSelected: false,
@@ -857,7 +865,7 @@ Window {
             visible: root.selectedControl
                 && (root.selectedControl.controlType === "leftStick" || root.selectedControl.controlType === "rightStick"
                     || root.selectedControl.controlType === "touchpad")
-            anchors.right: holdButtonBox.visible ? holdButtonBox.left : parent.right
+            anchors.right: holdDurationBox.visible ? holdDurationBox.left : holdButtonBox.visible ? holdButtonBox.left : parent.right
             anchors.rightMargin: root.s(8)
             anchors.verticalCenter: parent.verticalCenter
             width: root.s(112)
@@ -886,6 +894,18 @@ Window {
             currentIndex: !root.selectedControl ? 0
                 : (root.selectedControl.holdButton === "left" ? 1 : root.selectedControl.holdButton === "right" ? 2 : 0)
             onActivated: root.setSelectedTouchpadHoldButton(currentIndex === 1 ? "left" : currentIndex === 2 ? "right" : "none")
+        }
+        ComboBox {
+            id: holdDurationBox
+            visible: root.selectedControl && root.selectedControl.controlType === "touchpad"
+            anchors.right: holdButtonBox.left
+            anchors.rightMargin: root.s(6)
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.s(82)
+            model: ["1 sec", "2 sec", "3 sec", "4 sec", "5 sec"]
+            currentIndex: root.selectedControl
+                ? Math.max(0, Math.min(4, Math.round(root.selectedControl.holdDurationSeconds) - 1)) : 0
+            onActivated: root.setSelectedTouchpadHoldDuration(currentIndex + 1)
         }
         Text {
             id: sensitivityLabel
