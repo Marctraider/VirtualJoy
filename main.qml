@@ -1047,7 +1047,7 @@ Window {
             onMoved: root.setSelectedJoystickRelativeSensitivity(value)
         }
         Text {
-            anchors.left: modifiersButton.right
+            anchors.left: systemButton.right
             anchors.leftMargin: root.s(12)
             anchors.right: controlModeBox.visible
                 ? (sensitivityLabel.visible ? sensitivityLabel.left : deadzoneLabel.visible ? deadzoneLabel.left
