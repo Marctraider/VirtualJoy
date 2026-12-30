@@ -38,7 +38,7 @@ Button {
         opacity: 0.6
         radius: roundButton.displayShape === "circle" ? Math.min(width, height) / 2 : 0
         border.color: roundButton.isSelected ? "#f5c542" : roundButton.mode === 1 ? "#35c96f" : "gray"
-        border.width: 2 * roundButton.uiScale
+        border.width: 3 * roundButton.uiScale
     }
 
     contentItem: Item {
