@@ -188,8 +188,15 @@ Window {
         return Math.round(value / gridSize) * gridSize;
     }
 
+    // Allow for sub-pixel rounding at the native-resolution grid boundary.
+    readonly property real gridBoundaryEpsilon: 0.1 * effectiveUiScale
+
+    function maxGridPosition(totalSize, controlSize) {
+        return Math.max(0, Math.floor((totalSize - controlSize + gridBoundaryEpsilon) / gridSize) * gridSize);
+    }
+
     function clampSize(value, minimum, available) {
-        var maximum = Math.floor(Math.max(minimum, available) / gridSize) * gridSize;
+        var maximum = Math.floor((Math.max(minimum, available) + gridBoundaryEpsilon) / gridSize) * gridSize;
         return Math.max(minimum, Math.min(snapGrid(value), maximum));
     }
 
@@ -198,7 +205,7 @@ Window {
     }
 
     function isAreaFree(control, x, y, width, height, occupiedControls) {
-        if (x < 0 || y < reservedTopHeight || x + width > root.width || y + height > root.height)
+        if (x < 0 || y < reservedTopHeight || x + width > root.width + gridBoundaryEpsilon || y + height > root.height + gridBoundaryEpsilon)
             return false;
         if (control !== btnMode && overlaps(x, y, width, height, btnMode.x, btnMode.y, btnMode.width, btnMode.height))
             return false;
@@ -213,8 +220,8 @@ Window {
     }
 
     function findRandomFreePosition(control, occupiedControls) {
-        var maxX = Math.floor((root.width - control.width) / gridSize) * gridSize;
-        var maxY = Math.floor((root.height - control.height) / gridSize) * gridSize;
+        var maxX = maxGridPosition(root.width, control.width);
+        var maxY = maxGridPosition(root.height, control.height);
         if (maxX < 0 || maxY < reservedTopHeight) return null;
         var chosen = null;
         var freeCount = 0;
@@ -241,8 +248,8 @@ Window {
     }
 
     function tryMoveControl(control, requestedX, requestedY) {
-        var x = Math.max(0, Math.min(snapGrid(requestedX), Math.floor((root.width - control.width) / gridSize) * gridSize));
-        var y = Math.max(reservedTopHeight, Math.min(snapGrid(requestedY), Math.floor((root.height - control.height) / gridSize) * gridSize));
+        var x = Math.max(0, Math.min(snapGrid(requestedX), maxGridPosition(root.width, control.width)));
+        var y = Math.max(reservedTopHeight, Math.min(snapGrid(requestedY), maxGridPosition(root.height, control.height)));
         if (!isAreaFree(control, x, y, control.width, control.height)) return false;
         control.x = x;
         control.y = y;
@@ -557,8 +564,8 @@ Window {
             // Normalize geometry saved by older 30px-grid builds onto the current 40px grid.
             var nx = Math.max(0, snapGrid(sx));
             var ny = Math.max(reservedTopHeight, snapGrid(sy));
-            nx = Math.min(nx, Math.floor((root.width - gridSize) / gridSize) * gridSize);
-            ny = Math.min(ny, Math.floor((root.height - gridSize) / gridSize) * gridSize);
+            nx = Math.min(nx, maxGridPosition(root.width, gridSize));
+            ny = Math.min(ny, maxGridPosition(root.height, gridSize));
             var nw = clampSize(sw, gridSize, root.width - nx);
             var nh = clampSize(sh, gridSize, root.height - ny);
             if (requiresSquare) {
