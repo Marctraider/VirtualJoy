@@ -75,18 +75,20 @@ Window {
         updateInputRegion();
     }
 
-    // Persisted geometry stays in the original 800x480 design units.
-    // Scale individual QML dimensions to the Gamescope logical surface.
+    // Keep the normal surface scale independent of KDE desktop scaling.
+    // Only the KDE session path applies the additional desktop-DPR correction.
+    readonly property real uiScale: Math.min(width / 800, height / 480)
+    readonly property real effectiveUiScale: uiScale / (kdeSession ? kdeScaleFactor : 1)
     property real kdeScaleFactor: 1
-    readonly property real uiScale: Math.min(width / 800, height / 480) / (kdeSession ? kdeScaleFactor : 1)
+    readonly property real effectiveUiScale: effectiveUiScale / (kdeSession ? kdeScaleFactor : 1)
     property real appliedUiScale: 1
-    readonly property real gridSize: 40 * uiScale
-    readonly property real reservedTopHeight: 40 * uiScale
-    function s(value) { return value * uiScale; }
+    readonly property real gridSize: 40 * effectiveUiScale
+    readonly property real reservedTopHeight: 40 * effectiveUiScale
+    function s(value) { return value * effectiveUiScale; }
     function saveControlGeometry(control) {
         controlConfig.saveGeometry(control.settingsKey,
-            Math.round(control.x / uiScale), Math.round(control.y / uiScale),
-            Math.round(control.width / uiScale), Math.round(control.height / uiScale));
+            Math.round(control.x / effectiveUiScale), Math.round(control.y / effectiveUiScale),
+            Math.round(control.width / effectiveUiScale), Math.round(control.height / effectiveUiScale));
     }
 
     function updateInputRegion() {
@@ -287,15 +289,15 @@ Window {
             return;
         if (shape !== "rect" && shape !== "circle") return;
         if (shape === "circle" && control.width !== control.height) {
-            controlConfig.setValue(control.settingsKey + "_RectW", Math.round(control.width / uiScale));
-            controlConfig.setValue(control.settingsKey + "_RectH", Math.round(control.height / uiScale));
+            controlConfig.setValue(control.settingsKey + "_RectW", Math.round(control.width / effectiveUiScale));
+            controlConfig.setValue(control.settingsKey + "_RectH", Math.round(control.height / effectiveUiScale));
             var diameter = Math.min(control.width, control.height);
             if (!isAreaFree(control, control.x, control.y, diameter, diameter)) return;
             control.width = diameter;
             control.height = diameter;
         } else if (shape === "rect" && control.displayShape === "circle") {
-            var savedWidth = Number(controlConfig.value(control.settingsKey + "_RectW", control.width / uiScale)) * uiScale;
-            var savedHeight = Number(controlConfig.value(control.settingsKey + "_RectH", control.height / uiScale)) * uiScale;
+            var savedWidth = Number(controlConfig.value(control.settingsKey + "_RectW", control.width / effectiveUiScale)) * effectiveUiScale;
+            var savedHeight = Number(controlConfig.value(control.settingsKey + "_RectH", control.height / effectiveUiScale)) * effectiveUiScale;
             if (isAreaFree(control, control.x, control.y, savedWidth, savedHeight)) {
                 control.width = savedWidth;
                 control.height = savedHeight;
@@ -379,14 +381,14 @@ Window {
 
     function createControl(entry, isNew) {
         var dimensions = defaultDimensions(entry);
-        var width = entry.width >= 40 ? entry.width * uiScale : dimensions.width * uiScale;
-        var height = entry.height >= 40 ? entry.height * uiScale : dimensions.height * uiScale;
+        var width = entry.width >= 40 ? entry.width * effectiveUiScale : dimensions.width * effectiveUiScale;
+        var height = entry.height >= 40 ? entry.height * effectiveUiScale : dimensions.height * effectiveUiScale;
         if (entry.kind === "joystick" || entry.kind === "dpad" || entry.shape === "circle" || (!entry.shape && entry.kind === "round")) height = width;
         var props = {
             settingsKey: entry.id,
             label: controlLabel(entry),
-            x: entry.x >= 0 ? entry.x * uiScale : 0,
-            y: entry.y >= 40 ? entry.y * uiScale : reservedTopHeight,
+            x: entry.x >= 0 ? entry.x * effectiveUiScale : 0,
+            y: entry.y >= 40 ? entry.y * effectiveUiScale : reservedTopHeight,
             width: width,
             height: height,
             mode: root.mode,
@@ -499,8 +501,8 @@ Window {
     }
 
     function savePosition() {
-        controlConfig.setValue("btnMode_X", Math.round(btnMode.x / uiScale));
-        controlConfig.setValue("btnMode_Y", Math.round(btnMode.y / uiScale));
+        controlConfig.setValue("btnMode_X", Math.round(btnMode.x / effectiveUiScale));
+        controlConfig.setValue("btnMode_Y", Math.round(btnMode.y / effectiveUiScale));
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
             saveControlGeometry(item);
@@ -511,8 +513,8 @@ Window {
         if (geometryValidated || root.width < gridSize || root.height < gridSize) return;
         var defaultModeX = snapGrid((root.width - gridSize) / 2);
         var defaultModeY = Math.max(reservedTopHeight, Math.floor((root.height * 0.15) / gridSize) * gridSize);
-        var savedModeX = Number(controlConfig.value("btnMode_X", -1)) * uiScale;
-        var savedModeY = Number(controlConfig.value("btnMode_Y", -1)) * uiScale;
+        var savedModeX = Number(controlConfig.value("btnMode_X", -1)) * effectiveUiScale;
+        var savedModeY = Number(controlConfig.value("btnMode_Y", -1)) * effectiveUiScale;
         var modeX = savedModeX >= 0 ? Math.max(0, Math.min(snapGrid(savedModeX), root.width - gridSize)) : defaultModeX;
         var modeY = savedModeY >= reservedTopHeight
             ? Math.max(reservedTopHeight, Math.min(snapGrid(savedModeY), root.height - gridSize)) : defaultModeY;
@@ -549,8 +551,8 @@ Window {
         for (var i = 0; i < registeredControls.length; ++i) {
             var item = registeredControls[i];
             var entry = controlConfig.control(item.settingsKey);
-            var sx = Number(entry.x) * uiScale, sy = Number(entry.y) * uiScale;
-            var sw = Number(entry.width) * uiScale, sh = Number(entry.height) * uiScale;
+            var sx = Number(entry.x) * effectiveUiScale, sy = Number(entry.y) * effectiveUiScale;
+            var sw = Number(entry.width) * effectiveUiScale, sh = Number(entry.height) * effectiveUiScale;
             var requiresSquare = entry.kind === "joystick" || entry.kind === "dpad"
                 || entry.shape === "circle" || (!entry.shape && entry.kind === "round");
 
@@ -602,21 +604,21 @@ Window {
 
     onWidthChanged: {
         console.info("VirtualJoy KDE scaling diagnostic: QML width=", width,
-                     "height=", height, "uiScale=", uiScale,
+                     "height=", height, "effectiveUiScale=", effectiveUiScale,
                      "Screen=", Screen.width, "x", Screen.height,
                      "Screen DPR=", Screen.devicePixelRatio);
         if (visible && !geometryValidated) geometryValidationTimer.restart();
     }
     onHeightChanged: {
         console.info("VirtualJoy KDE scaling diagnostic: QML width=", width,
-                     "height=", height, "uiScale=", uiScale,
+                     "height=", height, "effectiveUiScale=", effectiveUiScale,
                      "Screen=", Screen.width, "x", Screen.height,
                      "Screen DPR=", Screen.devicePixelRatio);
         if (visible && !geometryValidated) geometryValidationTimer.restart();
     }
     onUiScaleChanged: {
-        if (appliedUiScale <= 0 || Math.abs(uiScale - appliedUiScale) < 0.0001) return;
-        var factor = uiScale / appliedUiScale;
+        if (appliedUiScale <= 0 || Math.abs(effectiveUiScale - appliedUiScale) < 0.0001) return;
+        var factor = effectiveUiScale / appliedUiScale;
         if (geometryValidated) {
             btnMode.x *= factor;
             btnMode.y *= factor;
@@ -632,7 +634,7 @@ Window {
             if (control.controlType === "leftStick" || control.controlType === "rightStick")
                 control.centerKnob();
         }
-        appliedUiScale = uiScale;
+        appliedUiScale = effectiveUiScale;
         if (selectedControl) updateGuides(selectedControl);
         updateInputRegion();
     }
@@ -661,8 +663,8 @@ Window {
     RectangularGamepadButton {
         id: btnMode
         layoutReserved: true
-        x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) * root.uiScale : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
-        y: Number(controlConfig.value("btnMode_Y", -1)) >= 40 ? Number(controlConfig.value("btnMode_Y", -1)) * root.uiScale : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
+        x: Number(controlConfig.value("btnMode_X", -1)) >= 0 ? Number(controlConfig.value("btnMode_X", -1)) * root.effectiveUiScale : Math.round((root.width - width) / (2 * root.gridSize)) * root.gridSize
+        y: Number(controlConfig.value("btnMode_Y", -1)) >= 40 ? Number(controlConfig.value("btnMode_Y", -1)) * root.effectiveUiScale : Math.max(root.reservedTopHeight, Math.floor((root.height * 0.15) / root.gridSize) * root.gridSize)
         width: root.gridSize; height: root.gridSize
         label: "Mode"
         mode: root.mode
@@ -1067,9 +1069,9 @@ Window {
 
     Component.onCompleted: {
         console.info("VirtualJoy KDE scaling diagnostic: initial QML size=", width, "x", height,
-                     "uiScale=", uiScale, "Screen=", Screen.width, "x", Screen.height,
+                     "effectiveUiScale=", effectiveUiScale, "Screen=", Screen.width, "x", Screen.height,
                      "Screen DPR=", Screen.devicePixelRatio);
         loadControls();
-        appliedUiScale = uiScale;
+        appliedUiScale = effectiveUiScale;
     }
 }
