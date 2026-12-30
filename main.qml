@@ -420,6 +420,19 @@ Window {
 
     signal keyboardInputRequested(string key, var modifiers, bool pressed)
 
+    onKeyboardInputRequested: {
+        var held = modifiers || [];
+        if (pressed) {
+            for (var i = 0; i < held.length; ++i)
+                joystick.keyboardKeyByName(held[i], true);
+            joystick.keyboardKeyByName(key, true);
+        } else {
+            joystick.keyboardKeyByName(key, false);
+            for (var i = held.length - 1; i >= 0; --i)
+                joystick.keyboardKeyByName(held[i], false);
+        }
+    }
+
     function setSelectedKeyboardModifier(modifier, enabled) {
         if (!selectedControl || selectedControl.controlType !== "keyboardKey") return;
         var next = (selectedControl.keyboardModifiers || []).slice(0);
