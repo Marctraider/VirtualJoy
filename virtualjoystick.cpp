@@ -11,16 +11,13 @@
 #include <linux/input-event-codes.h>
 
 
-VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mouse_fd(-1), keyboard_fd(-1) {
+VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mouse_fd(-1), relative_mouse_fd(-1), keyboard_fd(-1) {
    uinput_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
     if(uinput_fd < 0) {
         perror("open");
     }
 
     ioctl(uinput_fd, UI_SET_EVBIT, EV_ABS);
-    ioctl(uinput_fd, UI_SET_EVBIT, EV_REL);
-    ioctl(uinput_fd, UI_SET_RELBIT, REL_X);
-    ioctl(uinput_fd, UI_SET_RELBIT, REL_Y);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_X);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_Y);
     ioctl(uinput_fd, UI_SET_ABSBIT, ABS_RX);
@@ -44,8 +41,6 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TR);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TL2);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_TR2);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_LEFT);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_RIGHT);
 
     struct uinput_user_dev uidev;
     memset(&uidev, 0, sizeof(uidev));
@@ -72,6 +67,32 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
 
     write(uinput_fd, &uidev, sizeof(uidev));
     ioctl(uinput_fd, UI_DEV_CREATE);
+
+    // Keep mouse events on their own uinput device. Mixing EV_REL/BTN_LEFT
+    // into the gamepad makes Gamescope classify the gamepad as a mouse and
+    // can expose a desktop cursor instead of clean gamepad input.
+    relative_mouse_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (relative_mouse_fd >= 0) {
+        ioctl(relative_mouse_fd, UI_SET_EVBIT, EV_REL);
+        ioctl(relative_mouse_fd, UI_SET_RELBIT, REL_X);
+        ioctl(relative_mouse_fd, UI_SET_RELBIT, REL_Y);
+        ioctl(relative_mouse_fd, UI_SET_EVBIT, EV_KEY);
+        ioctl(relative_mouse_fd, UI_SET_KEYBIT, BTN_LEFT);
+        ioctl(relative_mouse_fd, UI_SET_KEYBIT, BTN_RIGHT);
+        ioctl(relative_mouse_fd, UI_SET_EVBIT, EV_SYN);
+        struct uinput_user_dev mousedev{};
+        snprintf(mousedev.name, UINPUT_MAX_NAME_SIZE, "VirtualJoy Relative Mouse");
+        mousedev.id.bustype = BUS_USB;
+        mousedev.id.vendor = 0x1234;
+        mousedev.id.product = 0x5681;
+        mousedev.id.version = 1;
+        if (write(relative_mouse_fd, &mousedev, sizeof(mousedev)) == sizeof(mousedev))
+            ioctl(relative_mouse_fd, UI_DEV_CREATE);
+        else {
+            close(relative_mouse_fd);
+            relative_mouse_fd = -1;
+        }
+    }
 
     // A separate direct-input device provides absolute touch coordinates.
     absolute_mouse_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
@@ -103,6 +124,10 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent), absolute_mo
     }
     // A keyboard uinput device supplies SteamOS shortcuts (Shift+Tab, Steam+X).
     keyboard_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (relative_mouse_fd >= 0) {
+        ioctl(relative_mouse_fd, UI_DEV_DESTROY);
+        close(relative_mouse_fd);
+    }
     if (keyboard_fd >= 0) {
         ioctl(keyboard_fd, UI_SET_EVBIT, EV_KEY);
         ioctl(keyboard_fd, UI_SET_EVBIT, EV_SYN);
@@ -167,10 +192,11 @@ void VirtualJoystick::moveAxisRXY(int x, int y) {
 }
 
 void VirtualJoystick::moveMouse(int dx, int dy) {
-    if (uinput_fd < 0 || (dx == 0 && dy == 0)) return;
-    if (dx != 0) emit_event(EV_REL, REL_X, dx);
-    if (dy != 0) emit_event(EV_REL, REL_Y, dy);
-    emit_event(EV_SYN, SYN_REPORT, 0);
+    if (relative_mouse_fd < 0 || (dx == 0 && dy == 0)) return;
+    struct input_event ev{};
+    if (dx != 0) { ev.type = EV_REL; ev.code = REL_X; ev.value = dx; write(relative_mouse_fd, &ev, sizeof(ev)); }
+    if (dy != 0) { ev.type = EV_REL; ev.code = REL_Y; ev.value = dy; write(relative_mouse_fd, &ev, sizeof(ev)); }
+    ev.type = EV_SYN; ev.code = SYN_REPORT; ev.value = 0; write(relative_mouse_fd, &ev, sizeof(ev));
 }
 
 void VirtualJoystick::keyboardKey(int code, bool pressed) {
@@ -271,10 +297,13 @@ void VirtualJoystick::moveAbsoluteMouse(int x, int y, bool pressed) {
 }
 
 void VirtualJoystick::mouseButton(int code, int value) {
-    if (uinput_fd < 0) return;
+    if (relative_mouse_fd < 0) return;
     if (code != BTN_LEFT && code != BTN_RIGHT) return;
-    emit_event(EV_KEY, code, value);
-    emit_event(EV_SYN, SYN_REPORT, 0);
+    struct input_event ev{};
+    ev.type = EV_KEY; ev.code = static_cast<uint16_t>(code); ev.value = value;
+    write(relative_mouse_fd, &ev, sizeof(ev));
+    ev.type = EV_SYN; ev.code = SYN_REPORT; ev.value = 0;
+    write(relative_mouse_fd, &ev, sizeof(ev));
 }
 
 void VirtualJoystick::button(int code, int value) {
