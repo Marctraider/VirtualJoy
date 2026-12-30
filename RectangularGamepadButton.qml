@@ -217,7 +217,7 @@ Button {
             }
         }
 
-        onReleased: {
+        function finishTouch() {
             if (rectangularButton.mode === 0 || (rectangularButton.editClickEnabled && !rectangularButton.editMoved && !rectangularButton.resizing)) {
                 if (rectangularButton.controlType === "keyboardKey") rectangularButton.keyboardReleased();
                 else rectangularButton.buttonReleased();
@@ -227,6 +227,9 @@ Button {
             rectangularButton.resizing = false;
             if (rectangularButton.editorRoot) rectangularButton.editorRoot.hideGuides();
         }
+
+        onReleased: finishTouch()
+        onCanceled: finishTouch()
     }
 
     Component.onCompleted: {
