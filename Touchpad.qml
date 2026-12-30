@@ -216,6 +216,15 @@ Item {
                 if (touchpad.editorRoot) touchpad.editorRoot.hideGuides();
             }
         }
+        onCanceled: {
+            touchpad.touchActive = false;
+            touchpad.maximumTouchCount = 0;
+            touchpad.totalTouchTravel = 0;
+            touchpad.resizing = false;
+            touchpad.fractionalX = 0;
+            touchpad.fractionalY = 0;
+            if (touchpad.editorRoot) touchpad.editorRoot.hideGuides();
+        }
     }
 
     Component.onCompleted: {
