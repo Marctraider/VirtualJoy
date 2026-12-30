@@ -73,6 +73,7 @@ Button {
         ]
 
         onPressed: {
+            console.info("VirtualJoy touch press:", rectangularButton.layoutReserved ? "Mode" : rectangularButton.label);
             var tp = area.touchPoints[0];
             if (rectangularButton.mode === 0) {
                 if (rectangularButton.controlType === "keyboardKey") rectangularButton.keyboardPressed();
