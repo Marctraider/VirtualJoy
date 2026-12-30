@@ -518,7 +518,9 @@ Window {
         // same virtual device. Separate keyboard events are not seen as a
         // Steam-button chord by the Game Mode shortcut handler.
         if (action === "SYSTEM_GUIDE") { joystick.button(316, pressed ? 1 : 0); return; }
-        if (action === "SYSTEM_QAM") { if (pressed) joystick.steamChord(304); return; }
+        // Steam Deck exposes Quick Access as its own BTN_BASE input, not
+        // as a Guide+A chord.
+        if (action === "SYSTEM_QAM") { joystick.button( 294, pressed ? 1 : 0); return; }
         if (action === "SYSTEM_KEYBOARD") { if (pressed) joystick.steamChord(307); return; }
         if (action === "SYSTEM_OVERLAY") {
             // This is a tap shortcut, not a held button. Gamescope may take
