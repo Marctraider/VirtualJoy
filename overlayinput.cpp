@@ -7,6 +7,7 @@
 #include <QPoint>
 #include <QRegion>
 #include <QVariantMap>
+#include <QWindow>
 
 OverlayInput::OverlayInput(QObject *parent)
     : QObject(parent)
@@ -73,6 +74,13 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
     if (inputRegion.isEmpty())
         inputRegion = QRegion(QRect(0, 0, 1, 1));
 
-    if (m_window->mask() != inputRegion)
+    if (m_window->mask() != inputRegion) {
         m_window->setMask(inputRegion);
+        qInfo().noquote() << "VirtualJoy input region:"
+                          << "rectangles=" << rectangles.size()
+                          << "bounds=" << inputRegion.boundingRect()
+                          << "window=" << m_window->size()
+                          << "dpr=" << m_window->devicePixelRatio()
+                          << "platform=" << QGuiApplication::platformName();
+    }
 }
