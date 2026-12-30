@@ -77,7 +77,8 @@ Window {
 
     // Persisted geometry stays in the original 800x480 design units.
     // Scale individual QML dimensions to the Gamescope logical surface.
-    readonly property real uiScale: Math.min(width / 800, height / 480)
+    property real kdeScaleFactor: 1
+    readonly property real uiScale: Math.min(width / 800, height / 480) / (kdeSession ? kdeScaleFactor : 1)
     property real appliedUiScale: 1
     readonly property real gridSize: 40 * uiScale
     readonly property real reservedTopHeight: 40 * uiScale
@@ -141,6 +142,18 @@ Window {
         repeat: true
         running: root.visible
         onTriggered: root.updateInputRegion()
+    }
+
+    // Wait for Wayland to finish configuring the layer surface before reading
+    // its effective DPR. Compensate KDE's desktop scaling without affecting Gamescope.
+    Timer {
+        interval: 500
+        repeat: false
+        running: root.visible && kdeSession
+        onTriggered: {
+            var factor = overlayInput.devicePixelRatio();
+            if (factor > 0) root.kdeScaleFactor = factor;
+        }
     }
 
     // In edit mode, empty overlay space is interactive so it can clear selection.
