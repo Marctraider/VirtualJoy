@@ -53,6 +53,13 @@ int main(int argc, char *argv[])
     VirtualJoystick vjoy;
     OverlayInput overlayInput;
     ControlConfig controlConfig;
+    const QString desktopSession = qEnvironmentVariable("XDG_CURRENT_DESKTOP");
+    const QString desktopName = qEnvironmentVariable("DESKTOP_SESSION");
+    const bool kdeSession = qEnvironmentVariableIsSet("KDE_FULL_SESSION")
+        || desktopSession.contains("KDE", Qt::CaseInsensitive)
+        || desktopName.contains("plasma", Qt::CaseInsensitive);
+    engine.rootContext()->setContextProperty("kdeSession", kdeSession);
+    qInfo() << "VirtualJoy: KDE scaling compensation" << (kdeSession ? "enabled" : "disabled");
     engine.rootContext()->setContextProperty("joystick", &vjoy);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
     engine.rootContext()->setContextProperty("controlConfig", &controlConfig);
