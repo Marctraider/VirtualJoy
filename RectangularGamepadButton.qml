@@ -137,6 +137,17 @@ Button {
             rectangularButton.resizing = false;
             if (rectangularButton.editorRoot) rectangularButton.editorRoot.hideGuides();
         }
+
+        onCanceled: {
+            if (rectangularButton.mode === 0) {
+                if (rectangularButton.controlType === "keyboardKey") rectangularButton.keyboardReleased();
+                else rectangularButton.buttonReleased();
+            }
+            body.color = "transparent";
+            body.opacity = 0.6;
+            rectangularButton.resizing = false;
+            if (rectangularButton.editorRoot) rectangularButton.editorRoot.hideGuides();
+        }
     }
 
     Component.onCompleted: {
