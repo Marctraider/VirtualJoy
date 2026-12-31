@@ -10,6 +10,8 @@ Item {
     property int btn_SELECT: 314
     property int btn_START: 315
     property int btn_MODE: 316
+    property int btn_GUIDE: 316
+    property int btn_QUICK: 294
     property int btn_THUMBL: 317
     property int btn_THUMBR: 318
     property int btn_TL: 310
