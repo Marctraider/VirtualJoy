@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QRegion>
 #include <QVariantList>
 
 class QQuickWindow;
@@ -18,7 +19,10 @@ public:
     Q_INVOKABLE void setInteractiveRects(const QVariantList &rectangles);
 
 private:
+    void applyInputRegion();
+
     QPointer<QQuickWindow> m_window;
+    QRegion m_inputRegion;
 };
 
 #endif // OVERLAYINPUT_H
