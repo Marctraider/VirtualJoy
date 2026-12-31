@@ -416,21 +416,19 @@ Window {
     }
 
     function dispatchAction(action, pressed) {
-        // Steam Deck Client supports these keyboard shortcuts in-game:
-        // Main Menu: Shift+Tab; Quick Access Menu: Ctrl+Shift+Tab.
-        if (action === "SYSTEM_OVERLAY" || action === "SYSTEM_QAM") {
-            // Steam may take touch focus as soon as its menu opens, preventing
-            // VirtualJoy from receiving the touch-release event. Send a complete
-            // key tap immediately so no modifier or shortcut key remains held.
-            if (pressed) {
-                var modifiers = action === "SYSTEM_OVERLAY"
-                    ? ["LShift"] : ["LCtrl", "LShift"];
-                keyboardInputRequested("Tab", modifiers, true);
-                keyboardInputRequested("Tab", modifiers, false);
-            }
+        // These special buttons are routed through InputPlumber's Steam Deck
+        // UHID target, not emitted as ordinary keyboard shortcuts.
+        if (action === "SYSTEM_OVERLAY") {
+            joystick.button(buttons.btn_GUIDE, pressed ? 1 : 0);
+            return;
+        }
+        if (action === "SYSTEM_QAM") {
+            // InputPlumber maps BTN_Z to its dedicated QuickAccess capability.
+            joystick.button(0x2c, pressed ? 1 : 0);
             return;
         }
         if (action === "SYSTEM_KEYBOARD") {
+            // Steam Deck's on-screen keyboard chord: Guide + X/North.
             if (pressed) {
                 joystick.button(buttons.btn_GUIDE, 1);
                 joystick.button(buttons.btn_X, 1);
