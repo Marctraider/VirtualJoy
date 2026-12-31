@@ -433,13 +433,24 @@ Window {
         control.controlSelected.connect(function() { root.selectControl(control); });
         if (entry.kind === "dpad") {
             control.directionsChanged.connect(function(previous, next) {
+                function sendDirection(direction, pressed) {
+                    if (entry.action === "dpadWASD") {
+                        var keys = { up: "W", down: "S", left: "A", right: "D" };
+                        root.keyboardInputRequested(keys[direction], [], pressed);
+                    } else if (entry.action === "dpadArrows") {
+                        var keys = { up: "Up", down: "Down", left: "Left", right: "Right" };
+                        root.keyboardInputRequested(keys[direction], [], pressed);
+                    } else {
+                        root.dispatchAction("DPAD_" + direction.toUpperCase(), pressed);
+                    }
+                }
                 for (var p = 0; p < previous.length; ++p) {
                     if (next.indexOf(previous[p]) === -1)
-                        root.dispatchAction("DPAD_" + previous[p].toUpperCase(), false);
+                        sendDirection(previous[p], false);
                 }
                 for (var n = 0; n < next.length; ++n) {
                     if (previous.indexOf(next[n]) === -1)
-                        root.dispatchAction("DPAD_" + next[n].toUpperCase(), true);
+                        sendDirection(next[n], true);
                 }
             });
         } else if (entry.kind === "keyboard") {
