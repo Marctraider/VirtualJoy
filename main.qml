@@ -350,6 +350,7 @@ Window {
     }
 
     signal keyboardInputRequested(string key, var modifiers, bool pressed)
+    onKeyboardInputRequested: virtualKeyboard.sendKey(key, modifiers, pressed)
 
     function setSelectedKeyboardModifier(modifier, enabled) {
         if (!selectedControl || selectedControl.controlType !== "keyboardKey") return;
