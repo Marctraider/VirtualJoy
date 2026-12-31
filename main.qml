@@ -385,6 +385,15 @@ Window {
         glyphMenuOpen = false;
     }
 
+    function setSelectedDpadMode(outputMode) {
+        if (!selectedControl || selectedControl.controlType !== "dpad") return;
+        if (outputMode !== "gamepad" && outputMode !== "wasd" && outputMode !== "arrows") return;
+        selectedControl.dpadOutputMode = outputMode;
+        controlConfig.setValue(selectedControl.settingsKey + "_DpadMode", outputMode);
+        dpadModeMenuOpen = false;
+        updateInputRegion();
+    }
+
     function dispatchAction(action, pressed) {
         if (action === "quit") {
             if (pressed) Qt.quit();
@@ -799,8 +808,24 @@ Window {
                 root.modifierMenuOpen = !root.modifierMenuOpen;
             }
         }
+        Button {
+            id: dpadModeButton
+            padding: root.s(4)
+            x: modifiersButton.x + modifiersButton.width + root.s(8); y: root.s(3)
+            width: implicitWidth; height: root.reservedTopHeight - root.s(6)
+            text: "D-pad mode"
+            font.pointSize: 10
+            enabled: root.selectedControl !== null && root.selectedControl.controlType === "dpad"
+            onClicked: {
+                root.addMenuOpen = false;
+                root.shapeMenuOpen = false;
+                root.modifierMenuOpen = false;
+                root.dpadModeMenuOpen = !root.dpadModeMenuOpen;
+                root.updateInputRegion();
+            }
+        }
         Text {
-            anchors.left: modifiersButton.right
+            anchors.left: dpadModeButton.right
             anchors.leftMargin: root.s(12)
             anchors.right: parent.right
             anchors.rightMargin: root.s(8)
@@ -1062,6 +1087,50 @@ Window {
                 text: "Done"
                 font.pointSize: 10
                 onClicked: root.modifierMenuOpen = false
+            }
+        }
+    }
+
+    Rectangle {
+        id: dpadModeMenu
+        visible: root.mode === 1 && root.dpadModeMenuOpen
+        x: root.s(668); y: root.reservedTopHeight
+        width: root.s(190); height: root.s(126)
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2202
+        Column {
+            anchors.fill: parent
+            anchors.margins: root.s(6)
+            spacing: root.s(3)
+            Text {
+                text: "D-pad output"
+                color: "#d8dee9"
+                font.pixelSize: root.s(12)
+            }
+            Button {
+                padding: root.s(4)
+                width: parent.width
+                height: root.s(28)
+                text: "Gamepad"
+                font.pointSize: 10
+                onClicked: root.setSelectedDpadMode("gamepad")
+            }
+            Button {
+                padding: root.s(4)
+                width: parent.width
+                height: root.s(28)
+                text: "WASD"
+                font.pointSize: 10
+                onClicked: root.setSelectedDpadMode("wasd")
+            }
+            Button {
+                padding: root.s(4)
+                width: parent.width
+                height: root.s(28)
+                text: "Arrows"
+                font.pointSize: 10
+                onClicked: root.setSelectedDpadMode("arrows")
             }
         }
     }
