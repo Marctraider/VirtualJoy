@@ -31,7 +31,10 @@ QVariantMap ControlConfig::typeDefinition(const QString &typeId) const
         {{QStringLiteral("id"), QStringLiteral("btnTL2")}, {QStringLiteral("label"), QStringLiteral("TL2")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("TL2")}},
         {{QStringLiteral("id"), QStringLiteral("btnTR2")}, {QStringLiteral("label"), QStringLiteral("TR2")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("TR2")}},
         {{QStringLiteral("id"), QStringLiteral("btnExit")}, {QStringLiteral("label"), QStringLiteral("Exit")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("quit")}},
-        {{QStringLiteral("id"), QStringLiteral("keyboardKey")}, {QStringLiteral("label"), QStringLiteral("Keyboard key")}, {QStringLiteral("kind"), QStringLiteral("keyboard")}, {QStringLiteral("action"), QStringLiteral("keyboard")}}
+        {{QStringLiteral("id"), QStringLiteral("keyboardKey")}, {QStringLiteral("label"), QStringLiteral("Keyboard key")}, {QStringLiteral("kind"), QStringLiteral("keyboard")}, {QStringLiteral("action"), QStringLiteral("keyboard")}},
+        {{QStringLiteral("id"), QStringLiteral("systemKeyboard")}, {QStringLiteral("label"), QStringLiteral("Steam keyboard")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("SYSTEM_KEYBOARD")}},
+        {{QStringLiteral("id"), QStringLiteral("systemOverlay")}, {QStringLiteral("label"), QStringLiteral("Steam overlay")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("SYSTEM_OVERLAY")}},
+        {{QStringLiteral("id"), QStringLiteral("systemQam")}, {QStringLiteral("label"), QStringLiteral("Steam QAM")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("SYSTEM_QAM")}}
     };
     for (const auto &definition : definitions) {
         if (definition.value(QStringLiteral("id")).toString() == typeId)
@@ -49,6 +52,17 @@ QVariantList ControlConfig::availableTypes() const
         QStringLiteral("btnStart"), QStringLiteral("btnSelect"),
         QStringLiteral("btnTL"), QStringLiteral("btnTR"), QStringLiteral("btnTL2"), QStringLiteral("btnTR2"),
         QStringLiteral("btnExit")
+    };
+    QVariantList result;
+    for (const QString &id : ids)
+        result.append(typeDefinition(id));
+    return result;
+}
+
+QVariantList ControlConfig::availableSystemTypes() const
+{
+    const QStringList ids = {
+        QStringLiteral("systemKeyboard"), QStringLiteral("systemOverlay"), QStringLiteral("systemQam")
     };
     QVariantList result;
     for (const QString &id : ids)
