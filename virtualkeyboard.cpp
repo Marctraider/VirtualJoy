@@ -4,6 +4,7 @@
 #include <linux/uinput.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/ioctl.h>
 #include <cstring>
 #include <QDebug>
 
@@ -12,7 +13,7 @@ QHash<QString, int> VirtualKeyboard::keyCodes()
     static const QHash<QString, int> codes = [] {
         QHash<QString, int> map;
         for (int i = 0; i < 26; ++i)
-            map.insert(QString(QChar('A' + i)), KEY_A + i);
+            map.insert(QString(QChar(static_cast<ushort>('A' + i))), KEY_A + i);
         for (int i = 1; i <= 9; ++i)
             map.insert(QString::number(i), KEY_1 + i - 1);
         map.insert(QStringLiteral("0"), KEY_0);
