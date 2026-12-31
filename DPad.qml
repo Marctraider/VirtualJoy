@@ -12,6 +12,7 @@ Item {
     property string label: "D-pad"
     property string controlType: "dpad"
     property string controlAction: "dpad"
+    property string dpadOutputMode: "gamepad"
     property bool isSelected: false
     property int mode: 0
     property var editorRoot
