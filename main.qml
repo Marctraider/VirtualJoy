@@ -21,6 +21,7 @@ Window {
     property bool opacityMenuOpen: false
     property bool gamepadMenuOpen: false
     property bool keyboardMenuOpen: false
+    property bool systemMenuOpen: false
     property bool modifierMenuOpen: false
     property bool dpadModeMenuOpen: false
     property bool glyphMenuOpen: false
@@ -69,6 +70,7 @@ Window {
             opacityMenuOpen = false;
             gamepadMenuOpen = false;
             keyboardMenuOpen = false;
+            systemMenuOpen = false;
             modifierMenuOpen = false;
             dpadModeMenuOpen = false;
             glyphMenuOpen = false;
@@ -149,6 +151,10 @@ Window {
         if (keyboardMenu.visible) {
             var keyboardPoint = keyboardMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: keyboardPoint.x, y: keyboardPoint.y, width: keyboardMenu.width, height: keyboardMenu.height });
+        }
+        if (systemMenu.visible) {
+            var systemPoint = systemMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: systemPoint.x, y: systemPoint.y, width: systemMenu.width, height: systemMenu.height });
         }
         if (modifierMenu.visible) {
             var modifierPoint = modifierMenu.mapToItem(root.contentItem, 0, 0);
@@ -410,10 +416,22 @@ Window {
     }
 
     function dispatchAction(action, pressed) {
+        if (action === "SYSTEM_KEYBOARD") {
+            if (pressed) {
+                joystick.button(buttons.btn_GUIDE, 1);
+                joystick.button(buttons.btn_X, 1);
+            } else {
+                joystick.button(buttons.btn_X, 0);
+                joystick.button(buttons.btn_GUIDE, 0);
+            }
+            return;
+        }
         if (action === "quit") {
             if (pressed) Qt.quit();
             return;
         }
+        if (action === "SYSTEM_OVERLAY") action = "GUIDE";
+        else if (action === "SYSTEM_QAM") action = "QUICK";
         if (!pressed) {
             var releaseCode = buttons["btn_" + action];
             if (releaseCode !== undefined) joystick.button(releaseCode, 0);
@@ -515,6 +533,7 @@ Window {
         addMenuOpen = false;
         gamepadMenuOpen = false;
         keyboardMenuOpen = false;
+        systemMenuOpen = false;
         var id = controlConfig.addControl(typeId);
         if (!id) return;
         var entry = controlConfig.control(id);
@@ -756,6 +775,7 @@ Window {
                 root.glyphMenuOpen = false;
                 root.gamepadMenuOpen = false;
                 root.keyboardMenuOpen = false;
+                root.systemMenuOpen = false;
                 root.addMenuOpen = !root.addMenuOpen;
             }
         }
@@ -925,7 +945,7 @@ Window {
         id: addMenu
         visible: root.mode === 1 && root.addMenuOpen
         x: root.popupXForButton(addButton, width, false); y: root.reservedTopHeight
-        width: root.s(210); height: root.s(82)
+        width: root.s(210); height: root.s(122)
         color: "#20242b"
         border.color: "#35c96f"
         z: 2100
@@ -943,6 +963,7 @@ Window {
                 font.pointSize: 10
                 onClicked: {
                     root.keyboardMenuOpen = false;
+                    root.systemMenuOpen = false;
                     root.gamepadMenuOpen = !root.gamepadMenuOpen;
                 }
             }
@@ -954,7 +975,20 @@ Window {
                 font.pointSize: 10
                 onClicked: {
                     root.gamepadMenuOpen = false;
+                    root.systemMenuOpen = false;
                     root.keyboardMenuOpen = !root.keyboardMenuOpen;
+                }
+            }
+            Button {
+                padding: root.s(4)
+                width: parent.width
+                height: root.s(32)
+                text: "System  ›"
+                font.pointSize: 10
+                onClicked: {
+                    root.gamepadMenuOpen = false;
+                    root.keyboardMenuOpen = false;
+                    root.systemMenuOpen = !root.systemMenuOpen;
                 }
             }
         }
@@ -1020,6 +1054,40 @@ Window {
                         text: modelData
                         font.pointSize: 10
                         onClicked: root.addKeyboardControl(modelData)
+                    }
+                }
+            }
+        }
+    }
+
+
+    Rectangle {
+        id: systemMenu
+        visible: root.mode === 1 && root.systemMenuOpen
+        x: root.popupXAt(addMenu.x + addMenu.width, width); y: root.reservedTopHeight
+        width: root.s(230); height: Math.min(root.s(220), systemColumn.implicitHeight + root.s(12))
+        color: "#20242b"
+        border.color: "#35c96f"
+        z: 2103
+        clip: true
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: root.s(6)
+            contentWidth: width
+            contentHeight: systemColumn.implicitHeight
+            clip: true
+            Column {
+                id: systemColumn
+                width: parent.width
+                spacing: root.s(2)
+                Repeater {
+                    model: controlConfig.availableSystemTypes()
+                    delegate: Button {
+                        width: systemColumn.width
+                        height: root.s(34)
+                        text: modelData.label
+                        font.pointSize: 10
+                        onClicked: root.addControl(modelData.id)
                     }
                 }
             }
