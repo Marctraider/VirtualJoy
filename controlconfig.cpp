@@ -20,6 +20,8 @@ QVariantMap ControlConfig::typeDefinition(const QString &typeId) const
         {{QStringLiteral("id"), QStringLiteral("btnX")}, {QStringLiteral("label"), QStringLiteral("X button")}, {QStringLiteral("kind"), QStringLiteral("round")}, {QStringLiteral("action"), QStringLiteral("X")}},
         {{QStringLiteral("id"), QStringLiteral("btnY")}, {QStringLiteral("label"), QStringLiteral("Y button")}, {QStringLiteral("kind"), QStringLiteral("round")}, {QStringLiteral("action"), QStringLiteral("Y")}},
         {{QStringLiteral("id"), QStringLiteral("dpad")}, {QStringLiteral("label"), QStringLiteral("D-pad")}, {QStringLiteral("kind"), QStringLiteral("dpad")}, {QStringLiteral("action"), QStringLiteral("dpad")}},
+        {{QStringLiteral("id"), QStringLiteral("dpadWASD")}, {QStringLiteral("label"), QStringLiteral("D-pad (WASD)")}, {QStringLiteral("kind"), QStringLiteral("dpad")}, {QStringLiteral("action"), QStringLiteral("dpadWASD")}},
+        {{QStringLiteral("id"), QStringLiteral("dpadArrows")}, {QStringLiteral("label"), QStringLiteral("D-pad (Arrows)")}, {QStringLiteral("kind"), QStringLiteral("dpad")}, {QStringLiteral("action"), QStringLiteral("dpadArrows")}},
         {{QStringLiteral("id"), QStringLiteral("btnDpadUp")}, {QStringLiteral("label"), QStringLiteral("D-pad up")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("DPAD_UP")}},
         {{QStringLiteral("id"), QStringLiteral("btnDpadDown")}, {QStringLiteral("label"), QStringLiteral("D-pad down")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("DPAD_DOWN")}},
         {{QStringLiteral("id"), QStringLiteral("btnDpadLeft")}, {QStringLiteral("label"), QStringLiteral("D-pad left")}, {QStringLiteral("kind"), QStringLiteral("rect")}, {QStringLiteral("action"), QStringLiteral("DPAD_LEFT")}},
@@ -45,7 +47,7 @@ QVariantList ControlConfig::availableTypes() const
     const QStringList ids = {
         QStringLiteral("leftStick"), QStringLiteral("rightStick"),
         QStringLiteral("btnA"), QStringLiteral("btnB"), QStringLiteral("btnX"), QStringLiteral("btnY"),
-        QStringLiteral("dpad"),
+        QStringLiteral("dpad"), QStringLiteral("dpadWASD"), QStringLiteral("dpadArrows"),
         QStringLiteral("btnStart"), QStringLiteral("btnSelect"),
         QStringLiteral("btnTL"), QStringLiteral("btnTR"), QStringLiteral("btnTL2"), QStringLiteral("btnTR2"),
         QStringLiteral("btnExit")
