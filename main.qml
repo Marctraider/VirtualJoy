@@ -346,7 +346,9 @@ Window {
         if (entry.action === "DPAD_DOWN") return "↓";
         if (entry.action === "DPAD_LEFT") return "←";
         if (entry.action === "DPAD_RIGHT") return "→";
-        if (entry.action === "dpad") return "D-pad";
+        if (entry.action === "dpad") return "D-pad (Joy)";
+        if (entry.action === "dpadWASD") return "D-pad (WASD)";
+        if (entry.action === "dpadArrows") return "D-pad (Arrows)";
         if (entry.action === "quit") return "Exit";
         return entry.action;
     }
