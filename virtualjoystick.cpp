@@ -28,7 +28,7 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent) {
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_START);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_SELECT);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_MODE);
-    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_BASE);
+    ioctl(uinput_fd, UI_SET_KEYBIT, BTN_Z);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_UP);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_DOWN);
     ioctl(uinput_fd, UI_SET_KEYBIT, BTN_DPAD_LEFT);
