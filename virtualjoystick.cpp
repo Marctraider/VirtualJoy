@@ -42,7 +42,9 @@ VirtualJoystick::VirtualJoystick(QObject *parent) : QObject(parent) {
     struct uinput_user_dev uidev;
     memset(&uidev, 0, sizeof(uidev));
     snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "Virtual Gamepad");
-    uidev.id.bustype = BUS_USB;
+    // InputPlumber filters virtual uinput devices unless they present as Bluetooth.
+    // This lets its Legion Go 2 composite consume VirtualJoy as an input source.
+    uidev.id.bustype = BUS_BLUETOOTH;
     uidev.id.vendor  = 0x1234;
     uidev.id.product = 0x5678;
     uidev.id.version = 1;
