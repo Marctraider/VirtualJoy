@@ -6,11 +6,13 @@ TEMPLATE = app
 SOURCES += \
     main.cpp \
     virtualjoystick.cpp \
+    virtualkeyboard.cpp \
     overlayinput.cpp \
     controlconfig.cpp
 
 HEADERS += \
     virtualjoystick.h \
+    virtualkeyboard.h \
     overlayinput.h \
     controlconfig.h
 
