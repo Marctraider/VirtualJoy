@@ -59,6 +59,13 @@ void OverlayInput::applyInputRegion()
     // Qt's cached value and does not prove that the compositor received the
     // corresponding region for the currently configured Wayland surface.
     m_window->setMask(m_inputRegion);
+
+    // Qt Wayland stages wl_surface.set_input_region() as pending surface
+    // state. QWindow::setMask() does not itself guarantee a surface commit.
+    // Force a Qt Quick frame so the pending input region is committed before
+    // the user has to interact with the overlay.
+    m_window->update();
+
     qInfo().noquote() << "VirtualJoy input region applied:"
                       << "bounds=" << m_inputRegion.boundingRect()
                       << "window=" << m_window->size()
