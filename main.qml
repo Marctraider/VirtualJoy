@@ -285,6 +285,10 @@ Window {
         if (selectedControl) selectedControl.isSelected = false;
         selectedControl = control;
         selectedControl.isSelected = true;
+        if (control.controlType !== "dpad") {
+            dpadModeMenuOpen = false;
+            updateInputRegion();
+        }
     }
 
     function clearSelection() {
