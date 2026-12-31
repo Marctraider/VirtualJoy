@@ -201,7 +201,10 @@ Window {
     }
 
     function overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
-        return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+        // Treat sub-pixel rounding at shared grid edges as touching, not overlap.
+        var epsilon = gridBoundaryEpsilon;
+        return ax < bx + bw - epsilon && ax + aw > bx + epsilon
+            && ay < by + bh - epsilon && ay + ah > by + epsilon;
     }
 
     function isAreaFree(control, x, y, width, height, occupiedControls) {
@@ -225,8 +228,14 @@ Window {
         if (maxX < 0 || maxY < reservedTopHeight) return null;
         var chosen = null;
         var freeCount = 0;
-        for (var y = reservedTopHeight; y <= maxY; y += gridSize) {
-            for (var x = 0; x <= maxX; x += gridSize) {
+        // Calculate each cell from its integer index to avoid accumulated
+        // floating-point drift across the grid.
+        var rowCount = Math.floor((maxY - reservedTopHeight) / gridSize + 0.000001);
+        var columnCount = Math.floor(maxX / gridSize + 0.000001);
+        for (var row = 0; row <= rowCount; ++row) {
+            var y = reservedTopHeight + row * gridSize;
+            for (var column = 0; column <= columnCount; ++column) {
+                var x = column * gridSize;
                 if (isAreaFree(control, x, y, control.width, control.height, occupiedControls)) {
                     ++freeCount;
                     if (Math.floor(Math.random() * freeCount) === 0)
