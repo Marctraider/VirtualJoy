@@ -11,6 +11,7 @@
 
 #include "overlayinput.h"
 #include "virtualjoystick.h"
+#include "virtualkeyboard.h"
 #include "controlconfig.h"
 
 static void ensureConfigFileExists()
@@ -51,9 +52,11 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     VirtualJoystick vjoy;
+    VirtualKeyboard vkeyboard;
     OverlayInput overlayInput;
     ControlConfig controlConfig;
     engine.rootContext()->setContextProperty("joystick", &vjoy);
+    engine.rootContext()->setContextProperty("virtualKeyboard", &vkeyboard);
     engine.rootContext()->setContextProperty("overlayInput", &overlayInput);
     engine.rootContext()->setContextProperty("controlConfig", &controlConfig);
 
