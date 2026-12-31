@@ -416,6 +416,16 @@ Window {
     }
 
     function dispatchAction(action, pressed) {
+        // Steam Deck Client supports these keyboard shortcuts in-game:
+        // Main Menu: Shift+Tab; Quick Access Menu: Ctrl+Shift+Tab.
+        if (action === "SYSTEM_OVERLAY") {
+            keyboardInputRequested("Tab", ["LShift"], pressed);
+            return;
+        }
+        if (action === "SYSTEM_QAM") {
+            keyboardInputRequested("Tab", ["LCtrl", "LShift"], pressed);
+            return;
+        }
         if (action === "SYSTEM_KEYBOARD") {
             if (pressed) {
                 joystick.button(buttons.btn_GUIDE, 1);
@@ -430,8 +440,6 @@ Window {
             if (pressed) Qt.quit();
             return;
         }
-        if (action === "SYSTEM_OVERLAY") action = "GUIDE";
-        else if (action === "SYSTEM_QAM") action = "QUICK";
         if (!pressed) {
             var releaseCode = buttons["btn_" + action];
             if (releaseCode !== undefined) joystick.button(releaseCode, 0);
