@@ -418,12 +418,16 @@ Window {
     function dispatchAction(action, pressed) {
         // Steam Deck Client supports these keyboard shortcuts in-game:
         // Main Menu: Shift+Tab; Quick Access Menu: Ctrl+Shift+Tab.
-        if (action === "SYSTEM_OVERLAY") {
-            keyboardInputRequested("Tab", ["LShift"], pressed);
-            return;
-        }
-        if (action === "SYSTEM_QAM") {
-            keyboardInputRequested("Tab", ["LCtrl", "LShift"], pressed);
+        if (action === "SYSTEM_OVERLAY" || action === "SYSTEM_QAM") {
+            // Steam may take touch focus as soon as its menu opens, preventing
+            // VirtualJoy from receiving the touch-release event. Send a complete
+            // key tap immediately so no modifier or shortcut key remains held.
+            if (pressed) {
+                var modifiers = action === "SYSTEM_OVERLAY"
+                    ? ["LShift"] : ["LCtrl", "LShift"];
+                keyboardInputRequested("Tab", modifiers, true);
+                keyboardInputRequested("Tab", modifiers, false);
+            }
             return;
         }
         if (action === "SYSTEM_KEYBOARD") {
