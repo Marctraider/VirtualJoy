@@ -4,9 +4,9 @@
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QRect>
-#include <QPoint>
 #include <QRegion>
 #include <QVariantMap>
+#include <QWindow>
 
 OverlayInput::OverlayInput(QObject *parent)
     : QObject(parent)
@@ -28,6 +28,35 @@ void OverlayInput::attach(QQuickWindow *window)
     }
 
     m_window = window;
+
+    // A mask installed before the first Wayland configure/commit can be
+    // cached by QWindow before the layer surface has a usable input region.
+    // Re-apply it when the surface becomes visible and, importantly, when
+    // the compositor reports that the surface is exposed after configure.
+    connect(window, &QWindow::visibleChanged, this, [this](bool visible) {
+        if (visible)
+            applyInputRegion();
+    });
+    connect(window, &QWindow::exposureChanged, this, [this](bool exposed) {
+        if (exposed)
+            applyInputRegion();
+    });
+}
+
+void OverlayInput::applyInputRegion()
+{
+    if (!m_window)
+        return;
+
+    // Always send the current region again here. QWindow::mask() reflects
+    // Qt's cached value and does not prove that the compositor received the
+    // corresponding region for the currently configured Wayland surface.
+    m_window->setMask(m_inputRegion);
+    qInfo().noquote() << "VirtualJoy input region applied:"
+                      << "bounds=" << m_inputRegion.boundingRect()
+                      << "window=" << m_window->size()
+                      << "exposed=" << m_window->isExposed()
+                      << "platform=" << QGuiApplication::platformName();
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
@@ -52,6 +81,10 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
 
         const QRect bounds(x + inset, y + inset, hitWidth, hitHeight);
         const QString inputShape = shape.value(QStringLiteral("shape")).toString();
+        qInfo().noquote() << "VirtualJoy input rect:"
+                          << "id=" << shape.value(QStringLiteral("id")).toString()
+                          << "shape=" << inputShape
+                          << "rect=" << bounds;
         if (inputShape == QStringLiteral("ellipse")) {
             inputRegion += QRegion(bounds, QRegion::Ellipse);
         } else if (inputShape == QStringLiteral("dpad")) {
@@ -64,6 +97,14 @@ void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
         }
     }
 
-    if (m_window->mask() != inputRegion)
-        m_window->setMask(inputRegion);
+    // An empty QWindow mask means unrestricted input, not zero input.
+    // Keep a single off-corner pixel active when no controls are present.
+    if (inputRegion.isEmpty())
+        inputRegion = QRegion(QRect(0, 0, 1, 1));
+
+    if (m_inputRegion == inputRegion)
+        return;
+
+    m_inputRegion = inputRegion;
+    applyInputRegion();
 }
