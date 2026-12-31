@@ -89,6 +89,17 @@ Window {
     readonly property real gridSize: 80 * effectiveUiScale
     readonly property real reservedTopHeight: 80 * effectiveUiScale
     function s(value) { return value * effectiveUiScale; }
+
+    // Align flyouts with their toolbar trigger and keep them inside the window.
+    function popupXForButton(button, popupWidth, alignRight) {
+        var point = button.mapToItem(root.contentItem, 0, 0);
+        var x = alignRight ? point.x + button.width - popupWidth : point.x;
+        return Math.max(0, Math.min(x, Math.max(0, root.width - popupWidth)));
+    }
+
+    function popupXAt(anchorX, popupWidth) {
+        return Math.max(0, Math.min(anchorX, Math.max(0, root.width - popupWidth)));
+    }
     function saveControlGeometry(control) {
         controlConfig.saveGeometry(control.settingsKey,
             Math.round(control.x / effectiveUiScale), Math.round(control.y / effectiveUiScale),
@@ -843,7 +854,7 @@ Window {
     Rectangle {
         id: opacityMenu
         visible: root.mode === 1 && root.opacityMenuOpen
-        x: root.s(370); y: root.reservedTopHeight
+        x: root.popupXForButton(opacityButton, width, false); y: root.reservedTopHeight
         width: root.s(250); height: root.s(76)
         color: "#20242b"
         border.color: "#35c96f"
@@ -875,7 +886,7 @@ Window {
     Rectangle {
         id: shapeMenu
         visible: root.mode === 1 && root.shapeMenuOpen
-        x: root.s(268); y: root.reservedTopHeight
+        x: root.popupXForButton(shapeButton, width, false); y: root.reservedTopHeight
         width: root.s(150); height: root.s(86)
         color: "#20242b"
         border.color: "#35c96f"
@@ -913,7 +924,7 @@ Window {
     Rectangle {
         id: addMenu
         visible: root.mode === 1 && root.addMenuOpen
-        x: root.s(8); y: root.reservedTopHeight
+        x: root.popupXForButton(addButton, width, false); y: root.reservedTopHeight
         width: root.s(210); height: root.s(82)
         color: "#20242b"
         border.color: "#35c96f"
@@ -952,7 +963,7 @@ Window {
     Rectangle {
         id: gamepadMenu
         visible: root.mode === 1 && root.gamepadMenuOpen
-        x: root.s(222); y: root.reservedTopHeight
+        x: root.popupXAt(addMenu.x + addMenu.width, width); y: root.reservedTopHeight
         width: root.s(230); height: Math.min(root.s(420), gamepadColumn.implicitHeight + root.s(12))
         color: "#20242b"
         border.color: "#35c96f"
@@ -985,7 +996,7 @@ Window {
     Rectangle {
         id: keyboardMenu
         visible: root.mode === 1 && root.keyboardMenuOpen
-        x: root.s(222); y: root.reservedTopHeight
+        x: root.popupXAt(addMenu.x + addMenu.width, width); y: root.reservedTopHeight
         width: root.s(230); height: Math.min(root.s(420), keyboardColumn.implicitHeight + root.s(12))
         color: "#20242b"
         border.color: "#35c96f"
@@ -1018,7 +1029,7 @@ Window {
     Rectangle {
         id: glyphMenu
         visible: root.mode === 1 && root.glyphMenuOpen
-        x: root.s(584); y: root.reservedTopHeight
+        x: root.popupXForButton(glyphButton, width, true); y: root.reservedTopHeight
         width: root.s(280); height: root.s(250)
         color: "#20242b"
         border.color: "#35c96f"
@@ -1057,7 +1068,7 @@ Window {
     Rectangle {
         id: modifierMenu
         visible: root.mode === 1 && root.modifierMenuOpen
-        x: root.s(668); y: root.reservedTopHeight
+        x: root.popupXForButton(modifiersButton, width, true); y: root.reservedTopHeight
         width: root.s(190); height: root.s(310)
         color: "#20242b"
         border.color: "#35c96f"
@@ -1098,7 +1109,7 @@ Window {
     Rectangle {
         id: dpadModeMenu
         visible: root.mode === 1 && root.dpadModeMenuOpen
-        x: root.s(668); y: root.reservedTopHeight
+        x: root.popupXForButton(dpadModeButton, width, true); y: root.reservedTopHeight
         width: root.s(190); height: root.s(126)
         color: "#20242b"
         border.color: "#35c96f"
