@@ -424,7 +424,7 @@ Window {
         }
         if (action === "SYSTEM_QAM") {
             // InputPlumber maps BTN_Z to its dedicated QuickAccess capability.
-            joystick.button(0x2c, pressed ? 1 : 0);
+            joystick.button(0x135, pressed ? 1 : 0);
             return;
         }
         if (action === "SYSTEM_KEYBOARD") {
