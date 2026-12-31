@@ -5,6 +5,7 @@
 #include <QQuickWindow>
 #include <QRect>
 #include <QRegion>
+#include <QTimer>
 #include <QVariantMap>
 #include <QWindow>
 
@@ -33,13 +34,19 @@ void OverlayInput::attach(QQuickWindow *window)
     // cached by QWindow before the layer surface has a usable input region.
     // Re-apply it when the surface becomes visible and, importantly, when
     // the compositor reports that the surface is exposed after configure.
-    connect(window, &QWindow::visibleChanged, this, [this](bool visible) {
-        if (visible)
-            applyInputRegion();
-    });
-    connect(window, &QWindow::exposureChanged, this, [this](bool exposed) {
-        if (exposed)
-            applyInputRegion();
+    connect(window, &QWindow::visibilityChanged, this,
+            [this](QWindow::Visibility visibility) {
+        if (visibility == QWindow::Hidden)
+            return;
+
+        // QWindow has no exposureChanged signal in the Qt 6 version used
+        // by CachyOS Handheld. Reapply after the compositor has had time
+        // to configure and commit the layer surface.
+        applyInputRegion();
+        QTimer::singleShot(0, this, [this]() { applyInputRegion(); });
+        QTimer::singleShot(100, this, [this]() { applyInputRegion(); });
+        QTimer::singleShot(300, this, [this]() { applyInputRegion(); });
+        QTimer::singleShot(700, this, [this]() { applyInputRegion(); });
     });
 }
 
