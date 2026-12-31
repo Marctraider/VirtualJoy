@@ -148,13 +148,6 @@ Window {
         overlayInput.setInteractiveRects(rectangles);
     }
 
-    Timer {
-        interval: 100
-        repeat: true
-        running: root.visible
-        onTriggered: root.updateInputRegion()
-    }
-
     // In edit mode, empty overlay space is interactive so it can clear selection.
     // This MouseArea sits beneath controls and toolbar items.
     MouseArea {
