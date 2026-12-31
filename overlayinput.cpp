@@ -66,11 +66,6 @@ void OverlayInput::applyInputRegion()
     // the user has to interact with the overlay.
     m_window->update();
 
-    qInfo().noquote() << "VirtualJoy input region applied:"
-                      << "bounds=" << m_inputRegion.boundingRect()
-                      << "window=" << m_window->size()
-                      << "exposed=" << m_window->isExposed()
-                      << "platform=" << QGuiApplication::platformName();
 }
 
 void OverlayInput::setInteractiveRects(const QVariantList &rectangles)
