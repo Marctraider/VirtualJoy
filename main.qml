@@ -22,6 +22,7 @@ Window {
     property bool gamepadMenuOpen: false
     property bool keyboardMenuOpen: false
     property bool modifierMenuOpen: false
+    property bool dpadModeMenuOpen: false
     property bool glyphMenuOpen: false
     readonly property var keyboardChoices: [
         "A","B","C","D","E","F","G","H","I","J","K","L","M",
@@ -69,6 +70,7 @@ Window {
             gamepadMenuOpen = false;
             keyboardMenuOpen = false;
             modifierMenuOpen = false;
+            dpadModeMenuOpen = false;
             glyphMenuOpen = false;
             hideGuides();
         }
@@ -140,6 +142,10 @@ Window {
         if (modifierMenu.visible) {
             var modifierPoint = modifierMenu.mapToItem(root.contentItem, 0, 0);
             rectangles.push({ x: modifierPoint.x, y: modifierPoint.y, width: modifierMenu.width, height: modifierMenu.height });
+        }
+        if (dpadModeMenu.visible) {
+            var dpadModePoint = dpadModeMenu.mapToItem(root.contentItem, 0, 0);
+            rectangles.push({ x: dpadModePoint.x, y: dpadModePoint.y, width: dpadModeMenu.width, height: dpadModeMenu.height });
         }
         if (glyphMenu.visible) {
             var glyphPoint = glyphMenu.mapToItem(root.contentItem, 0, 0);
@@ -346,9 +352,7 @@ Window {
         if (entry.action === "DPAD_DOWN") return "↓";
         if (entry.action === "DPAD_LEFT") return "←";
         if (entry.action === "DPAD_RIGHT") return "→";
-        if (entry.action === "dpad") return "D-pad (Joy)";
-        if (entry.action === "dpadWASD") return "D-pad (WASD)";
-        if (entry.action === "dpadArrows") return "D-pad (Arrows)";
+        if (entry.action === "dpad") return "D-pad";
         if (entry.action === "quit") return "Exit";
         return entry.action;
     }
@@ -414,6 +418,7 @@ Window {
             keyboardKey: entry.key || "",
             keyboardModifiers: entry.modifiers || [],
             glyph: controlConfig.value(entry.id + "_Glyph", ""),
+            dpadOutputMode: controlConfig.value(entry.id + "_DpadMode", "gamepad"),
             isSelected: false,
             squareSettingsSize: entry.kind === "joystick",
             displayShape: entry.kind === "joystick" ? "circle" : (entry.shape || (entry.kind === "round" ? "circle" : "rect")),
@@ -436,12 +441,12 @@ Window {
         if (entry.kind === "dpad") {
             control.directionsChanged.connect(function(previous, next) {
                 function sendDirection(direction, pressed) {
-                    if (entry.action === "dpadWASD") {
-                        var keys = { up: "W", down: "S", left: "A", right: "D" };
-                        root.keyboardInputRequested(keys[direction], [], pressed);
-                    } else if (entry.action === "dpadArrows") {
-                        var keys = { up: "Up", down: "Down", left: "Left", right: "Right" };
-                        root.keyboardInputRequested(keys[direction], [], pressed);
+                    if (control.dpadOutputMode === "wasd") {
+                        var wasdKeys = { up: "W", down: "S", left: "A", right: "D" };
+                        root.keyboardInputRequested(wasdKeys[direction], [], pressed);
+                    } else if (control.dpadOutputMode === "arrows") {
+                        var arrowKeys = { up: "Up", down: "Down", left: "Left", right: "Right" };
+                        root.keyboardInputRequested(arrowKeys[direction], [], pressed);
                     } else {
                         root.dispatchAction("DPAD_" + direction.toUpperCase(), pressed);
                     }
